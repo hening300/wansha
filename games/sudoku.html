@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>数独 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:22px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.levels{display:flex;gap:10px;margin:14px 0}
+.levels button{flex:1;padding:12px 0;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:16px;font-weight:700;transition:transform .15s ease-out}
+.levels button:active{transform:scale(.96)}
+.levels button.on{border-color:var(--orange2);background:#FFF4DF}
+.board{margin:6px auto 0;display:grid;gap:0;background:#fff;border:3px solid var(--navy);border-radius:12px;overflow:hidden;width:100%;max-width:420px}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-weight:700;border-right:1px solid #dfe2ef;border-bottom:1px solid #dfe2ef;cursor:pointer;user-select:none;transition:background .15s}
+.cell.given{color:var(--navy);background:#f2f3f9}
+.cell.user{color:#8f5b00}
+.cell.sel{background:#FFE9C7!important}
+.cell.err{background:#fde8ec!important;color:#c2263f}
+.pad{display:grid;gap:8px;margin:16px auto 0;max-width:420px}
+.pad button{padding:13px 0;font-size:19px;font-weight:800;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:0 3px 8px rgba(32,39,70,.06);transition:transform .15s ease-out}
+.pad button:active{transform:scale(.96)}
+.pad button.fn{background:#FFE9C7;color:#9a6200;font-size:14px}
+.msg{margin-top:14px;border-radius:16px;padding:12px 14px;font-size:16px;display:none}
+.msg.show{display:block}
+.msg.good{background:#dff5ea;color:#0d5c36}
+.msg.try{background:#fde8ec;color:#8c2438}
+.msg.tip{background:#FFF4DF;color:#7a5200}
+.again{width:100%;margin-top:12px;padding:15px 0;border-radius:999px;background:var(--navy);color:#fff;font-size:17px;font-weight:800;transition:transform .15s ease-out}
+.again:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🔢 数独</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule">每一行、每一列、每个粗线小宫格里，数字 <b>1 到 6（或 1 到 9）不能重复</b>。点一个空格，再点下面的数字填进去。</div>
+  <div class="levels">
+    <button id="lv6" class="on" onclick="setSize(6)">🌱 入门 6×6</button>
+    <button id="lv9" onclick="setSize(9)">🚀 进阶 9×9</button>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="pad" id="pad"></div>
+  <div class="msg" id="msg"></div>
+  <button class="again" onclick="newGame()">🔀 换一盘</button>
+</div>
+<script>
+var N=6, BR=2, BC=3; // box rows, box cols (6x6: 2x3; 9x9: 3x3)
+var solution=[], puzzle=[], given=[], sel=null, score=0, hintsUsed=0, solvedCount=0;
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function validPlace(g,r,c,v){
+  for(var i=0;i<N;i++){ if(g[r][i]===v||g[i][c]===v) return false; }
+  var br=Math.floor(r/BR)*BR, bc=Math.floor(c/BC)*BC;
+  for(var i=0;i<BR;i++) for(var j=0;j<BC;j++){ if(g[br+i][bc+j]===v) return false; }
+  return true;
+}
+function fillGrid(g){
+  for(var r=0;r<N;r++) for(var c=0;c<N;c++){
+    if(g[r][c]===0){
+      var nums=shuffle([].concat(Array.from({length:N},function(_,i){return i+1;})));
+      for(var k=0;k<nums.length;k++){ if(validPlace(g,r,c,nums[k])){ g[r][c]=nums[k]; if(fillGrid(g)) return true; g[r][c]=0; } }
+      return false;
+    }
+  }
+  return true;
+}
+function setSize(n){
+  N=n; if(n===6){BR=2;BC=3;} else {BR=3;BC=3;}
+  document.getElementById('lv6').classList.toggle('on', n===6);
+  document.getElementById('lv9').classList.toggle('on', n===9);
+  newGame();
+}
+function newGame(){
+  sel=null; hintsUsed=0;
+  var g=Array.from({length:N},function(){return Array(N).fill(0);});
+  fillGrid(g); solution=g.map(function(r){return r.slice();});
+  puzzle=g.map(function(r){return r.slice();});
+  given=Array.from({length:N},function(){return Array(N).fill(true);});
+  var remove = N===6? 15 : 40;
+  var cells=shuffle(Array.from({length:N*N},function(_,i){return i;}));
+  for(var i=0;i<remove;i++){ var idx=cells[i], r=Math.floor(idx/N), c=idx%N; puzzle[r][c]=0; given[r][c]=false; }
+  hideMsg(); render();
+}
+function render(){
+  var b=document.getElementById('board');
+  b.style.gridTemplateColumns='repeat('+N+',1fr)';
+  b.innerHTML='';
+  var fs = N===6? 26:20;
+  for(var r=0;r<N;r++) for(var c=0;c<N;c++){
+    var d=document.createElement('div');
+    d.className='cell'+(given[r][c]?' given':' user')+((sel&&sel[0]===r&&sel[1]===c)?' sel':'');
+    d.style.fontSize=fs+'px';
+    if((c+1)%BC===0 && c<N-1) d.style.borderRight='3px solid #202746';
+    if((r+1)%BR===0 && r<N-1) d.style.borderBottom='3px solid #202746';
+    d.textContent=puzzle[r][c]||'';
+    (function(rr,cc){ d.onclick=function(){ selectCell(rr,cc); }; })(r,c);
+    b.appendChild(d);
+  }
+  var p=document.getElementById('pad');
+  p.style.gridTemplateColumns='repeat('+(N+2)+',1fr)';
+  p.innerHTML='';
+  for(var v=1;v<=N;v++){ (function(vv){ var btn=document.createElement('button'); btn.textContent=vv; btn.onclick=function(){ place(vv); }; p.appendChild(btn); })(v); }
+  var er=document.createElement('button'); er.className='fn'; er.textContent='擦掉'; er.onclick=erase; p.appendChild(er);
+  var ht=document.createElement('button'); ht.className='fn'; ht.textContent='💡提示'; ht.onclick=hint; p.appendChild(ht);
+}
+function selectCell(r,c){ if(given[r][c]) return; sel=[r,c]; hideErr(); render(); }
+function hideErr(){ document.querySelectorAll('.cell.err').forEach(function(e){e.classList.remove('err');}); }
+function place(v){
+  if(!sel){ showMsg('先点一个空格，再选数字哦。','tip'); return; }
+  puzzle[sel[0]][sel[1]]=v; render(); markConflicts(); checkWin();
+}
+function erase(){ if(sel){ puzzle[sel[0]][sel[1]]=0; render(); } }
+function markConflicts(){
+  // gentle: only flag direct duplicates in row/col/box
+  var cells=document.querySelectorAll('.cell');
+  for(var r=0;r<N;r++) for(var c=0;c<N;c++){
+    var v=puzzle[r][c]; if(!v) continue;
+    var bad=false;
+    for(var i=0;i<N;i++){ if(i!==c&&puzzle[r][i]===v) bad=true; if(i!==r&&puzzle[i][c]===v) bad=true; }
+    var br=Math.floor(r/BR)*BR, bc=Math.floor(c/BC)*BC;
+    for(var i=0;i<BR;i++) for(var j=0;j<BC;j++){ var rr=br+i,cc=bc+j; if((rr!==r||cc!==c)&&puzzle[rr][cc]===v) bad=true; }
+    if(bad) cells[r*N+c].classList.add('err');
+  }
+}
+function hint(){
+  var empties=[];
+  for(var r=0;r<N;r++) for(var c=0;c<N;c++) if(puzzle[r][c]!==solution[r][c]) empties.push([r,c]);
+  if(!empties.length) return;
+  var pick = sel && puzzle[sel[0]][sel[1]]!==solution[sel[0]][sel[1]] ? sel : empties[Math.floor(Math.random()*empties.length)];
+  puzzle[pick[0]][pick[1]]=solution[pick[0]][pick[1]];
+  hintsUsed++;
+  showMsg('💡 帮你填了一个：这个格子是 '+solution[pick[0]][pick[1]]+'。想一想为什么——它那一行、列、宫格里都缺这个数。','tip');
+  render(); markConflicts(); checkWin();
+}
+function checkWin(){
+  // 按规则判赢：填满且行/列/宫格无重复即算成功（可能有别的正确填法，也算对）
+  for(var r=0;r<N;r++) for(var c=0;c<N;c++){ if(puzzle[r][c]===0) return; }
+  for(var r2=0;r2<N;r2++) for(var c2=0;c2<N;c2++){
+    var v=puzzle[r2][c2];
+    for(var i=0;i<N;i++){ if(i!==c2&&puzzle[r2][i]===v) return; if(i!==r2&&puzzle[i][c2]===v) return; }
+    var br=Math.floor(r2/BR)*BR, bc=Math.floor(c2/BC)*BC;
+    for(var i2=0;i2<BR;i2++) for(var j=0;j<BC;j++){ var rr=br+i2,cc=bc+j; if((rr!==r2||cc!==c2)&&puzzle[rr][cc]===v) return; }
+  }
+  solvedCount++;
+  var gain=(N===6?120:250)-hintsUsed*15; if(gain<40) gain=40;
+  score+=gain; document.getElementById('score').textContent=score;
+  showMsg('🎉 全部填对啦！你完成了 '+(N===6?'6×6 入门':'9×9 进阶')+' 数独，本盘 +'+gain+' 分'+(hintsUsed?'（用了 '+hintsUsed+' 次提示，下次试试自己完成）':'，一次提示都没用，太厉害了！'),'good');
+  try{ window.parent.postMessage({type:'wansha:result', game:'sudoku', score:score, rounds:solvedCount, combo:0}, '*'); }catch(e){}
+}
+function showMsg(t,cls){ var m=document.getElementById('msg'); m.textContent=t; m.className='msg show '+cls; }
+function hideMsg(){ document.getElementById('msg').className='msg'; }
+newGame();
+</script>
+</body>
+</html>

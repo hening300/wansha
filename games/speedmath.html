@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>速算接龙 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:22px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.levels{display:flex;gap:8px;margin:14px 0}
+.levels button{flex:1;padding:11px 0;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:15px;font-weight:700;transition:transform .15s ease-out}
+.levels button:active{transform:scale(.96)}
+.levels button.on{border-color:var(--orange2);background:#FFF4DF}
+.bar{height:14px;border-radius:99px;background:#fff;border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--orange),var(--green));width:100%;transition:width 0.25s linear}
+.hud{display:flex;gap:10px;margin:12px 0}
+.hud .cell{flex:1;background:#fff;border:1px solid var(--line);border-radius:14px;text-align:center;padding:8px 4px}
+.hud .v{font-size:20px;font-weight:800;color:var(--navy)}
+.hud .k{font-size:12px;color:var(--sub)}
+.qbox{background:#fff;border:2px solid var(--navy);border-radius:20px;padding:24px 10px;text-align:center;font-size:44px;font-weight:800;letter-spacing:2px}
+.combo{text-align:center;font-size:17px;font-weight:800;color:#9a6200;min-height:26px;margin-top:8px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.choices button{padding:20px 0;font-size:26px;font-weight:800;border-radius:16px;background:#fff;border:2px solid var(--line);box-shadow:0 4px 12px rgba(32,39,70,.07);transition:transform .15s ease-out}
+.choices button:active{transform:scale(.96)}
+.choices button.right{background:#dff5ea;border-color:var(--green)}
+.choices button.wrong{background:#fde8ec;border-color:#e88}
+.start{width:100%;margin-top:16px;padding:16px 0;border-radius:999px;background:var(--orange);color:#5b3a00;font-size:19px;font-weight:800;box-shadow:0 6px 16px rgba(255,158,44,.4);transition:transform .15s ease-out}
+.start:active{transform:scale(.96)}
+.end{margin-top:16px;background:#dff5ea;color:#0d5c36;border-radius:16px;padding:16px;font-size:17px;display:none;text-align:center}
+.end.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>⚡ 速算接龙</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule"><b>60 秒</b>里答得越多越好！连对有<b>连击加分</b>：连对 3 题起每题多加分。答错了没关系，看看正确答案，继续冲！</div>
+  <div class="levels">
+    <button id="lv1" class="on" onclick="setLevel(1)">🌱 入门<br><small style="font-weight:400;color:var(--sub)">乘法口诀</small></button>
+    <button id="lv2" onclick="setLevel(2)">🌿 进阶<br><small style="font-weight:400;color:var(--sub)">两位数乘除</small></button>
+    <button id="lv3" onclick="setLevel(3)">🚀 挑战<br><small style="font-weight:400;color:var(--sub)">加减乘除混合</small></button>
+  </div>
+  <div class="bar"><i id="timebar"></i></div>
+  <div class="hud">
+    <div class="cell"><div class="v" id="timeLeft">60</div><div class="k">剩余秒数</div></div>
+    <div class="cell"><div class="v" id="rightCount">0</div><div class="k">答对题数</div></div>
+    <div class="cell"><div class="v" id="comboNow">0</div><div class="k">当前连击</div></div>
+  </div>
+  <div class="qbox" id="qbox">准备好了吗？</div>
+  <div class="combo" id="comboLine"></div>
+  <div class="choices" id="choices"></div>
+  <button class="start" id="startBtn" onclick="startGame()">▶ 开始挑战</button>
+  <div class="end" id="endBox"></div>
+</div>
+<script>
+var level=1, playing=false, timeLeft=60, timer=null, cur=null, right=0, combo=0, bestCombo=0, score=0, totalScore=0, answered=0;
+function ri(a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
+function setLevel(l){ if(playing) return; level=l; ['lv1','lv2','lv3'].forEach(function(id,i){ document.getElementById(id).classList.toggle('on', i===l-1); }); }
+function genQ(){
+  var a,b,op,ans;
+  if(level===1){
+    if(Math.random()<0.6){ a=ri(2,9); b=ri(2,9); op='×'; ans=a*b; }
+    else { b=ri(2,9); ans=ri(2,9); a=b*ans; op='÷'; }
+  } else if(level===2){
+    var r=Math.random();
+    if(r<0.4){ a=ri(11,30); b=ri(2,9); op='×'; ans=a*b; }
+    else if(r<0.75){ b=ri(3,9); ans=ri(11,30); a=b*ans; op='÷'; }
+    else { a=ri(25,99); b=ri(15,89); if(Math.random()<0.5){ op='+'; ans=a+b; } else { if(b>a){var t=a;a=b;b=t;} op='-'; ans=a-b; } }
+  } else {
+    var r2=Math.random();
+    if(r2<0.3){ a=ri(12,60); b=ri(3,9); op='×'; ans=a*b; }
+    else if(r2<0.55){ b=ri(3,12); ans=ri(12,60); a=b*ans; op='÷'; }
+    else if(r2<0.8){ a=ri(120,900); b=ri(60,400); if(Math.random()<0.5){ op='+'; ans=a+b; } else { if(b>a){var t2=a;a=b;b=t2;} op='-'; ans=a-b; } }
+    else { a=ri(6,9); b=ri(6,9); op='×'; ans=a*b; }
+  }
+  var opts=new Set([ans]);
+  while(opts.size<4){ var d=ans+ri(-12,12); if(d>=0 && d!==ans) opts.add(d); if(opts.size<4){ var d2=ans+ri(-3,3)*10; if(d2>=0&&d2!==ans) opts.add(d2); } }
+  var arr=Array.from(opts); shuffle(arr);
+  return {text:a+' '+op+' '+b+' = ?', ans:ans, opts:arr};
+}
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } }
+function startGame(){
+  playing=true; timeLeft=60; right=0; combo=0; bestCombo=0; score=0; answered=0;
+  document.getElementById('endBox').classList.remove('show');
+  document.getElementById('startBtn').style.display='none';
+  updateHud();
+  nextQ();
+  clearInterval(timer);
+  timer=setInterval(function(){
+    timeLeft--;
+    document.getElementById('timeLeft').textContent=timeLeft;
+    document.getElementById('timebar').style.width=(timeLeft/60*100)+'%';
+    if(timeLeft<=0) endGame();
+  },1000);
+  document.getElementById('timebar').style.width='100%';
+}
+function updateHud(){
+  document.getElementById('rightCount').textContent=right;
+  document.getElementById('comboNow').textContent=combo;
+  document.getElementById('score').textContent=totalScore;
+}
+function nextQ(){
+  cur=genQ();
+  document.getElementById('qbox').textContent=cur.text;
+  document.getElementById('comboLine').textContent= combo>=3 ? '🔥 连击 '+combo+'！每题 +'+(10+combo*2)+' 分' : '';
+  var box=document.getElementById('choices'); box.innerHTML='';
+  cur.opts.forEach(function(o){
+    var btn=document.createElement('button'); btn.textContent=o;
+    btn.onclick=function(){ answer(o, btn); };
+    box.appendChild(btn);
+  });
+}
+function answer(o, btn){
+  if(!playing || !cur) return;
+  answered++;
+  var btns=document.querySelectorAll('.choices button');
+  if(o===cur.ans){
+    combo++; if(combo>bestCombo) bestCombo=combo;
+    var gain=10+Math.max(0,combo-2)*2; score+=gain; totalScore+=gain; right++;
+    btn.classList.add('right');
+    updateHud();
+    setTimeout(nextQ, 220);
+  } else {
+    combo=0; updateHud();
+    btn.classList.add('wrong');
+    btns.forEach(function(b){ if(parseInt(b.textContent)===cur.ans) b.classList.add('right'); });
+    document.getElementById('comboLine').textContent='正确答案是 '+cur.ans+'，记住它，下一题继续冲！💪';
+    cur=null;
+    setTimeout(function(){ if(playing) nextQ(); }, 900);
+  }
+}
+function endGame(){
+  playing=false; clearInterval(timer);
+  document.getElementById('qbox').textContent='⏰ 时间到！';
+  document.getElementById('choices').innerHTML='';
+  document.getElementById('comboLine').textContent='';
+  var box=document.getElementById('endBox');
+  var praise = right>=20?'速算小达人，就是你！🏆':(right>=12?'非常棒，手速和脑速都在线！🌟':(right>=6?'不错哦，多练几次会更快！':'很好的开始，慢慢来，下次答对更多！'));
+  box.innerHTML='🎉 挑战结束：答对 <b>'+right+'</b> 题，最高连击 <b>'+bestCombo+'</b>，本轮得分 <b>'+score+'</b>。<br>'+praise;
+  box.classList.add('show');
+  var sb=document.getElementById('startBtn'); sb.style.display=''; sb.textContent='🔀 再来一轮';
+  try{ window.parent.postMessage({type:'wansha:result', game:'speed-math', score:totalScore, rounds:right, combo:bestCombo}, '*'); }catch(e){}
+}
+</script>
+</body>
+</html>

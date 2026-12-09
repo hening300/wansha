@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>飞花令 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:22px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.themes{display:flex;gap:10px;margin:14px 0}
+.themes button{flex:1;padding:12px 0;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:19px;font-weight:800;transition:transform .15s ease-out}
+.themes button:active{transform:scale(.96)}
+.themes button.on{border-color:var(--orange2);background:#FFF4DF}
+.duel{display:flex;gap:10px;align-items:stretch}
+.side{flex:1;border-radius:16px;padding:12px;text-align:center}
+.side.me{background:#FFF4DF;border:1px solid #f3d9a4}
+.side.pc{background:#eef0fb;border:1px solid #d5d9f2}
+.side .who{font-size:13px;color:var(--sub);font-weight:700}
+.side .said{font-size:16px;font-weight:800;margin-top:4px;min-height:48px;display:flex;align-items:center;justify-content:center}
+.vs{align-self:center;font-weight:800;color:var(--sub)}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opts button{padding:16px 12px;font-size:18px;font-weight:700;border-radius:16px;background:#fff;border:2px solid var(--line);text-align:center;transition:transform .15s ease-out}
+.opts button:active{transform:scale(.96)}
+.opts button.right{background:#dff5ea;border-color:var(--green)}
+.opts button.wrong{background:#fde8ec;border-color:#e88}
+.msg{margin-top:12px;border-radius:16px;padding:12px 14px;font-size:16px;display:none}
+.msg.show{display:block}
+.msg.good{background:#dff5ea;color:#0d5c36}
+.msg.try{background:#fde8ec;color:#8c2438}
+.msg.tip{background:#FFF4DF;color:#7a5200}
+.train{margin-top:16px}
+.train h3{font-size:15px;font-weight:800;margin-bottom:8px}
+.train .item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:6px}
+.train .item b{color:#9a6200}
+.start{width:100%;margin-top:14px;padding:15px 0;border-radius:999px;background:var(--orange);color:#5b3a00;font-size:17px;font-weight:800;box-shadow:0 4px 12px rgba(255,158,44,.4);transition:transform .15s ease-out}
+.start:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🌸 飞花令</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule">选一个<b>主题字</b>，和电脑轮流说带这个字的<b>诗句或词语</b>。轮到你时，从 4 个选项里挑出<b>带主题字</b>的那句。说过的不能重复哦！</div>
+  <div class="themes" id="themes"></div>
+  <div class="duel">
+    <div class="side me"><div class="who">🧒 你</div><div class="said" id="meSaid">先选主题字，再点开始</div></div>
+    <div class="vs">VS</div>
+    <div class="side pc"><div class="who">🤖 电脑</div><div class="said" id="pcSaid">我准备好啦</div></div>
+  </div>
+  <div class="opts" id="opts"></div>
+  <div class="msg" id="msg"></div>
+  <button class="start" id="startBtn" onclick="startGame()">▶ 开始对决</button>
+  <div class="train"><h3>🚂 诗句小火车（已经说过的）</h3><div id="trainList"><div class="item" style="color:var(--sub)">还没有出发，先开始对决吧。</div></div></div>
+</div>
+<script>
+var DATA={
+ '月':{ good:['床前明月光','举头望明月','月落乌啼霜满天','海上生明月','明月几时有','月是故乡明','春花秋月何时了','月出惊山鸟','江清月近人','露从今夜白，月是故乡明','月亮','月饼','月光','月牙儿','中秋月圆'],
+       bad:['白日依山尽','春眠不觉晓','锄禾日当午','两个黄鹂鸣翠柳','飞流直下三千尺','白毛浮绿水','小荷才露尖尖角','牧童骑黄牛'] },
+ '花':{ good:['桃花潭水深千尺','春江花朝秋月夜','花间一壶酒','人面桃花相映红','夜来风雨声，花落知多少','黄四娘家花满蹊','桃花一簇开无主','映日荷花别样红','花开堪折直须折','梨花一枝春带雨','花朵','花园','雪花','梅花','花瓣'],
+       bad:['白日依山尽','春眠不觉晓','月落乌啼霜满天','锄禾日当午','两个黄鹂鸣翠柳','白毛浮绿水','牧童骑黄牛','小荷才露尖尖角'] },
+ '春':{ good:['春眠不觉晓','春风又绿江南岸','春江潮水连海平','春风十里扬州路','春色满园关不住','春潮带雨晚来急','春风得意马蹄疾','春天的故事','春暖花开','春雨','春风','春游','春姑娘来了','万紫千红总是春'],
+       bad:['白日依山尽','月落乌啼霜满天','锄禾日当午','两个黄鹂鸣翠柳','飞流直下三千尺','白毛浮绿水','小荷才露尖尖角','牧童骑黄牛'] },
+ '山':{ good:['白日依山尽','千山鸟飞绝','山重水复疑无路','不识庐山真面目','山外青山楼外楼','绿树村边合，青山郭外斜','山清水秀','高山流水','山坡','大山','山顶上','爬山','远上寒山石径斜'],
+       bad:['春眠不觉晓','月落乌啼霜满天','锄禾日当午','两个黄鹂鸣翠柳','白毛浮绿水','小荷才露尖尖角','牧童骑黄牛','飞流直下三千尺'] }
+};
+var theme='月', pool=[], used=[], playing=false, score=0, myTurns=0, mistakes=0;
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function renderThemes(){
+  var box=document.getElementById('themes'); box.innerHTML='';
+  Object.keys(DATA).forEach(function(t){
+    var b=document.createElement('button'); b.textContent=t; if(t===theme) b.className='on';
+    b.onclick=function(){ if(playing) return; theme=t; renderThemes(); };
+    box.appendChild(b);
+  });
+}
+function startGame(){
+  pool=shuffle(DATA[theme].good.slice()); used=[]; playing=true; myTurns=0; mistakes=0;
+  document.getElementById('meSaid').textContent='想一想带「'+theme+'」字的句子…';
+  document.getElementById('pcSaid').textContent='你先来！';
+  document.getElementById('trainList').innerHTML='<div class="item" style="color:var(--sub)">小火车出发啦！</div>';
+  document.getElementById('startBtn').style.display='none';
+  hideMsg(); myTurn();
+}
+function myTurn(){
+  if(!playing) return;
+  if(pool.length<2){ endGame(true); return; }
+  var correct=pool.slice(0,2);
+  var bads=shuffle(DATA[theme].bad.slice()).slice(0,2);
+  var opts=shuffle(correct.map(function(t){return {t:t, ok:true};}).concat(bads.map(function(t){return {t:t, ok:false};})));
+  var box=document.getElementById('opts'); box.innerHTML='';
+  opts.forEach(function(o){
+    var b=document.createElement('button'); b.textContent=o.t;
+    b.onclick=function(){ pick(o,b); };
+    box.appendChild(b);
+  });
+}
+function pick(o, btn){
+  if(!playing) return;
+  if(!o.ok){
+    mistakes++;
+    btn.classList.add('wrong');
+    if(mistakes>=3){ showMsg('这句「'+o.t+'」里没有「'+theme+'」字哦。没关系，已经很棒了，我们看看小火车接了多长！','try'); endGame(false); return; }
+    showMsg('这句里没有「'+theme+'」字，再仔细看看其他选项（已经错 '+mistakes+' 次，3 次就结束啦）。','try');
+    btn.disabled=true; return;
+  }
+  btn.classList.add('right');
+  pool=pool.filter(function(t){return t!==o.t;});
+  used.push({who:'你', t:o.t}); myTurns++;
+  score+=20; document.getElementById('score').textContent=score;
+  document.getElementById('meSaid').textContent=o.t;
+  showMsg('✅ 对啦！「'+o.t+'」里有「'+theme+'」字，+20 分！','good');
+  renderTrain();
+  setTimeout(pcTurn, 650);
+}
+function pcTurn(){
+  if(!playing) return;
+  if(pool.length<1){ endGame(true); return; }
+  var t=pool.shift();
+  used.push({who:'电脑', t:t});
+  document.getElementById('pcSaid').textContent=t;
+  renderTrain();
+  setTimeout(myTurn, 500);
+}
+function renderTrain(){
+  var list=document.getElementById('trainList'); list.innerHTML='';
+  used.slice().reverse().forEach(function(u){
+    var d=document.createElement('div'); d.className='item';
+    d.innerHTML='<b>'+u.who+'：</b>'+u.t;
+    list.appendChild(d);
+  });
+}
+function endGame(finishedAll){
+  playing=false;
+  document.getElementById('opts').innerHTML='';
+  var sb=document.getElementById('startBtn'); sb.style.display=''; sb.textContent='🔀 再来一局';
+  if(finishedAll) showMsg('🏆 太厉害了！带「'+theme+'」字的句子全被你们说完啦，你一共说了 '+myTurns+' 句，得分 '+score+'！','good');
+  else showMsg('🎉 对决结束：你说了 '+myTurns+' 句带「'+theme+'」字的句子，得分 '+score+'。换个主题字再玩一次吧！','tip');
+  try{ window.parent.postMessage({type:'wansha:result', game:'feihua', score:score, rounds:myTurns, combo:0}, '*'); }catch(e){}
+}
+function showMsg(t,cls){ var m=document.getElementById('msg'); m.textContent=t; m.className='msg show '+cls; }
+function hideMsg(){ document.getElementById('msg').className='msg'; }
+renderThemes();
+</script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>火柴棒算式 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:22px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.progress{text-align:center;font-weight:800;margin:14px 0 4px;color:var(--navy)}
+.stage{background:#fffdf7;border:1px solid var(--line);border-radius:20px;padding:26px 6px 20px;display:flex;justify-content:center;align-items:center;gap:2px;min-height:150px}
+.cell{position:relative;flex:none}
+.cell.digit{width:54px;height:96px}
+.cell.sign{width:36px;height:96px}
+.seg{position:absolute;border-radius:99px;background:#f0e7d8;transition:transform .15s ease-out, background .15s}
+.seg.on{background:linear-gradient(90deg,#FF9E2C,#FFB84D);box-shadow:0 2px 6px rgba(255,158,44,.5)}
+.seg.h{width:34px;height:9px;left:10px}
+.seg.v{width:9px;height:36px}
+.seg.a{top:2px}.seg.g{top:44px}.seg.d{top:86px}
+.seg.f{top:8px;left:2px}.seg.b{top:8px;left:43px}.seg.e{top:52px;left:2px}.seg.c{top:52px;left:43px}
+.cell.sign .seg.h{width:28px;left:4px}
+.cell.sign .seg.ph{top:44px}
+.cell.sign .seg.pv{width:9px;height:36px;left:14px;top:30px}
+.cell.sign .seg.eu{top:32px}.cell.sign .seg.el{top:58px}
+.seg.ghost{background:repeating-linear-gradient(45deg,#FFE9C7,#FFE9C7 5px,#fff 5px,#fff 10px);box-shadow:none;animation:pulse 0.8s infinite alternate}
+@keyframes pulse{from{opacity:.5}to{opacity:1}}
+.hand{margin-top:12px;text-align:center;font-size:16px;min-height:24px}
+.actions{display:flex;gap:10px;margin-top:12px}
+.actions button{flex:1;padding:13px 0;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:700;transition:transform .15s ease-out}
+.actions button:active{transform:scale(.96)}
+.msg{margin-top:12px;border-radius:16px;padding:12px 14px;font-size:16px;display:none}
+.msg.show{display:block}
+.msg.good{background:#dff5ea;color:#0d5c36}
+.msg.try{background:#fde8ec;color:#8c2438}
+.msg.tip{background:#FFF4DF;color:#7a5200}
+.next{width:100%;margin-top:12px;padding:15px 0;border-radius:999px;background:var(--orange);color:#5b3a00;font-size:17px;font-weight:800;display:none;box-shadow:0 4px 12px rgba(255,158,44,.4);transition:transform .15s ease-out}
+.next:active{transform:scale(.96)}
+.next.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🔥 火柴棒算式</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule">这个算式是<b>错的</b>。只能<b>移动 1 根火柴</b>，让它变成对的！点一根亮着的火柴把它拿起来，再点一个空位放下去。</div>
+  <div class="progress" id="progress"></div>
+  <div class="stage" id="stage"></div>
+  <div class="hand" id="hand">👆 点一根火柴，把它拿起来</div>
+  <div class="actions">
+    <button onclick="resetLevel()">↩ 重置本关</button>
+    <button onclick="showHint()">💡 提示</button>
+    <button onclick="showAnswer()">👀 看答案</button>
+  </div>
+  <div class="actions">
+    <button onclick="prevLevel()">‹ 上一关</button>
+    <button onclick="skipLevel()">跳过这关 ›</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <button class="next" id="nextBtn" onclick="nextLevel()">🎉 下一关 ›</button>
+</div>
+<script>
+var SEG={'0':'abcdef','1':'bc','2':'abged','3':'abgcd','4':'fgbc','5':'afgcd','6':'afgedc','7':'abc','8':'abcdefg','9':'abcdfg'};
+var REV={}; for(var d in SEG) REV[SEG[d].split('').sort().join('')]=d;
+var LEVELS=[
+ {q:'3+4=9', a:'5+4=9'}, {q:'6+3=8', a:'6+2=8'}, {q:'5+5=8', a:'3+5=8'},
+ {q:'6+4=4', a:'8-4=4'}, {q:'8-3=3', a:'8-3=5'}, {q:'6-3=9', a:'8-3=5'},
+ {q:'9+5=9', a:'3+6=9'}, {q:'3+3=8', a:'5+3=8'}, {q:'9-2=8', a:'8-2=6'},
+ {q:'6+5=9', a:'6+3=9'}, {q:'9-3=9', a:'9-3=6'}, {q:'7+7=9', a:'1+7=8'}
+];
+var lv=0, cells=[], holding=null, moved=false, score=0, solvedFlags={}, usedAnswer=false;
+function toCells(str){
+  return str.split('').map(function(ch){
+    if(/\d/.test(ch)) return {type:'digit', segs:SEG[ch].split('')};
+    if(ch==='+') return {type:'op', segs:['h','v']};
+    if(ch==='-') return {type:'op', segs:['h']};
+    return {type:'eq', segs:['u','l']};
+  });
+}
+function slotsOf(cell){ return cell.type==='digit'?['a','b','c','d','e','f','g']:cell.type==='op'?['h','v']:['u','l']; }
+function segClass(cell, slot){
+  if(cell.type==='digit') return 'seg '+(('a g d'.indexOf(slot)>=0)?'h':'v')+' '+slot;
+  if(cell.type==='op') return slot==='h'?'seg h ph':'seg pv';
+  return slot==='u'?'seg h eu':'seg h el';
+}
+function parseCells(cs){
+  var s='';
+  for(var i=0;i<cs.length;i++){
+    var cell=cs[i], key=cell.segs.slice().sort().join('');
+    if(cell.type==='digit'){ var dg=REV[key]; if(dg===undefined) return null; s+=dg; }
+    else if(cell.type==='op'){ if(key==='hv') s+='+'; else if(key==='h') s+='-'; else return null; }
+    else { if(key==='lu') s+='='; else return null; }
+  }
+  return s;
+}
+function isTrueEq(s){
+  if(!s) return false;
+  var m=s.match(/^(\d+)([+\-])(\d+)=(\d+)$/); if(!m) return false;
+  var lhs=m[2]==='+'? (+m[1])+(+m[3]) : (+m[1])-(+m[3]);
+  return lhs===(+m[4]);
+}
+function loadLevel(i){
+  lv=i; cells=toCells(LEVELS[i].q); holding=null; moved=false; usedAnswer=false;
+  document.getElementById('progress').textContent='第 '+(i+1)+' / '+LEVELS.length+' 关';
+  document.getElementById('nextBtn').classList.remove('show');
+  hideMsg(); render();
+  setHand('👆 点一根火柴，把它拿起来');
+}
+function render(){
+  var st=document.getElementById('stage'); st.innerHTML='';
+  cells.forEach(function(cell,ci){
+    var d=document.createElement('div');
+    d.className='cell '+(cell.type==='digit'?'digit':'sign');
+    slotsOf(cell).forEach(function(slot){
+      var s=document.createElement('div');
+      var on=cell.segs.indexOf(slot)>=0;
+      var isGhost=holding && holding.ci===ci && holding.slot===slot;
+      s.className=segClass(cell,slot)+(on||isGhost?' on':'')+(isGhost?' ghost':'');
+      s.onclick=function(){ tapSeg(ci,slot); };
+      d.appendChild(s);
+    });
+    st.appendChild(d);
+  });
+}
+function setHand(t){ document.getElementById('hand').textContent=t; }
+function tapSeg(ci,slot){
+  if(moved) { showMsg('这一关已经移动过 1 根啦。点「重置本关」可以重新试。','tip'); return; }
+  var cell=cells[ci], on=cell.segs.indexOf(slot)>=0;
+  if(!holding){
+    if(!on){ showMsg('这个位置是空的。先点一根亮着的火柴把它拿起来吧。','tip'); return; }
+    holding={ci:ci, slot:slot};
+    setHand('✋ 火柴拿起来了！再点一个空位放下去（点它自己可以放回）');
+    render(); return;
+  }
+  // holding something
+  if(ci===holding.ci && slot===holding.slot){ holding=null; setHand('👆 点一根火柴，把它拿起来'); render(); return; }
+  if(on){ showMsg('那里已经有一根火柴啦，找一个空空的位置放。','tip'); return; }
+  // place
+  var from=cells[holding.ci];
+  from.segs=from.segs.filter(function(x){return x!==holding.slot;});
+  cells[ci].segs.push(slot);
+  holding=null; moved=true;
+  render(); judge();
+}
+function judge(){
+  var s=parseCells(cells);
+  if(!s){ showMsg('咦，这样摆出来的不是数字哦。点「重置本关」再想想——哪根火柴放错地方了？','try'); setHand('🤔 摆出来的不是数字'); return; }
+  if(isTrueEq(s)){
+    var first=!solvedFlags[lv]; solvedFlags[lv]=true;
+    if(first){ var gain=usedAnswer?20:50; score+=gain; document.getElementById('score').textContent=score;
+      try{ window.parent.postMessage({type:'wansha:result', game:'matchstick', score:score, rounds:Object.keys(solvedFlags).length, combo:0}, '*'); }catch(e){}
+      showMsg('🎉 '+s+'，对啦！你只移动了 1 根火柴就成功了，本关 +'+gain+' 分！','good');
+    } else showMsg('🎉 '+s+'，对啦！','good');
+    setHand('🎉 成功！');
+    if(lv<LEVELS.length-1) document.getElementById('nextBtn').classList.add('show');
+    else document.getElementById('nextBtn').classList.remove('show'), showMsg('🏆 全部 12 关都通过啦！你是火柴棒小达人！总分 '+score+'。','good');
+  } else {
+    showMsg('现在是 '+s+'，还不对哦。点「重置本关」，换一根火柴试试，你一定可以的！💪','try');
+    setHand('💪 再试一次');
+  }
+}
+function resetLevel(){ loadLevel(lv); }
+function nextLevel(){ if(lv<LEVELS.length-1) loadLevel(lv+1); }
+function prevLevel(){ if(lv>0) loadLevel(lv-1); }
+function skipLevel(){ if(lv<LEVELS.length-1) loadLevel(lv+1); else showMsg('这已经是最后一关啦，再想想吧！','tip'); }
+function showHint(){
+  var a=LEVELS[lv].a;
+  showMsg('💡 提示：先看看哪个数字「长得不对劲」。答案的算式里，左边第一个数字是 '+a[0]+'。从这里想一想，哪根火柴该搬家？','tip');
+}
+function showAnswer(){
+  usedAnswer=true;
+  showMsg('👀 参考答案：'+LEVELS[lv].a+'。看懂火柴怎么搬的了吗？点「重置本关」，自己动手摆一次吧（这一关得分会少一点）。','tip');
+}
+function showMsg(t,cls){ var m=document.getElementById('msg'); m.textContent=t; m.className='msg show '+cls; }
+function hideMsg(){ document.getElementById('msg').className='msg'; }
+loadLevel(0);
+</script>
+</body>
+</html>
