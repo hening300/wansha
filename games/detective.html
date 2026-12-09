@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>逻辑推理小侦探 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:22px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.progress{text-align:center;color:var(--sub);font-size:14px;margin:14px 0 6px;font-weight:700}
+.case{background:#fff;border:2px solid var(--navy);border-radius:20px;padding:16px}
+.case h2{font-size:18px;font-weight:800;margin-bottom:6px}
+.case .story{font-size:16px;color:#454a63}
+.clues{margin-top:12px}
+.clue{background:#FFF4DF;border-radius:12px;padding:10px 12px;font-size:16px;margin-bottom:8px;cursor:pointer;transition:opacity .15s}
+.clue.off{opacity:.42;text-decoration:line-through}
+.clue small{color:#9a6200;font-weight:700}
+.ask{margin-top:12px;font-size:18px;font-weight:800}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opts button{padding:15px 12px;font-size:18px;font-weight:700;border-radius:16px;background:#fff;border:2px solid var(--line);text-align:center;transition:transform .15s ease-out}
+.opts button:active{transform:scale(.96)}
+.opts button.right{background:#dff5ea;border-color:var(--green)}
+.opts button.wrong{background:#fde8ec;border-color:#e88}
+.msg{margin-top:14px;border-radius:16px;padding:12px 14px;font-size:16px;display:none}
+.msg.show{display:block}
+.msg.good{background:#dff5ea;color:#0d5c36}
+.msg.try{background:#fde8ec;color:#8c2438}
+.msg.tip{background:#FFF4DF;color:#7a5200}
+.next{width:100%;margin-top:12px;padding:15px 0;border-radius:999px;background:var(--orange);color:#5b3a00;font-size:17px;font-weight:800;display:none;box-shadow:0 4px 12px rgba(255,158,44,.4);transition:transform .15s ease-out}
+.next:active{transform:scale(.96)}
+.next.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🔍 逻辑推理小侦探</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule">读好<b>线索</b>，用排除法一步一步推：先划掉不可能的，剩下的就是答案！点线索可以把它划掉做记号。</div>
+  <div class="progress" id="progress"></div>
+  <div class="case">
+    <h2 id="caseTitle"></h2>
+    <div class="story" id="story"></div>
+    <div class="clues" id="clues"></div>
+    <div class="ask" id="ask"></div>
+  </div>
+  <div class="opts" id="opts"></div>
+  <div class="msg" id="msg"></div>
+  <button class="next" id="nextBtn" onclick="nextCase()">下一个案子 ›</button>
+</div>
+<script>
+// 每案均已逐步验算：线索合起来只有一个答案
+var CASES=[
+ {t:'案子一：谁养了小猫？', story:'小明、小红、小刚三个人，分别养了一只小狗、一只小猫和一只小兔，每人一样，不重复。',
+  clues:['小明不养小狗，也不养小兔。','小红不养小猫。','小红养的也不是小兔。'],
+  ask:'小刚养的是什么？', opts:['小狗','小猫','小兔'], ans:2,
+  why:'先看线索1：小明只能养小猫。再看线索3：小红不是小兔、也不是小猫（线索2），所以小红养小狗。剩下的小兔就是小刚的啦！'},
+ {t:'案子二：领奖台排队', story:'小华、小丽、小强三个人从左到右站成一排领奖。',
+  clues:['小丽不在最左边。','小强站在小丽的右边。','小华不在最右边。'],
+  ask:'站在最左边（第一个）的是谁？', opts:['小华','小丽','小强'], ans:0,
+  why:'线索2说小强在小丽右边，所以小丽不能在最右边、小强不能在最左边。再加线索1，小丽不在最左边，那她只能在中间，小强在最右边，剩下的小华就在最左边！'},
+ {t:'案子三：水果大派送', story:'小明、小红、小刚每人拿了一种水果：苹果、香蕉、橙子，每人一样，不重复。',
+  clues:['小明拿的不是苹果，也不是香蕉。','小红拿的不是苹果。','小刚拿的不是香蕉。'],
+  ask:'小刚拿的是什么水果？', opts:['苹果','香蕉','橙子'], ans:0,
+  why:'线索1：小明只能是橙子。线索2：小红不是苹果，橙子又被小明拿了，所以小红是香蕉。最后苹果就是小刚的！'},
+ {t:'案子四：彩色运动服', story:'小雪、小雨、小阳穿了红色、黄色、蓝色运动服，每人一种颜色，不重复。',
+  clues:['小雪穿的不是红色，也不是蓝色。','小阳穿的不是红色。','小雨的好朋友穿着蓝色。'],
+  ask:'小雨穿的是什么颜色？', opts:['红色','黄色','蓝色'], ans:0,
+  why:'线索1：小雪只能是黄色。线索2：小阳不是红色，黄色又被小雪穿了，所以小阳是蓝色。剩下的红色就是小雨的！'},
+ {t:'案子五：跑步比赛名次', story:'小东、小南、小西参加跑步比赛，分别得了第一名、第二名、第三名。',
+  clues:['小东不是第一名。','小南跑得比小西快。','小西不是最后一名。'],
+  ask:'第一名是谁？', opts:['小东','小南','小西'], ans:1,
+  why:'线索3：小西不是最后一名，那就是第一或第二。线索2：小南比小西快，所以小南只能是第一名，小西是第二名，小东是第三名（也符合线索1）。'},
+ {t:'案子六：文具的秘密', story:'小文、小武、小双每人用一样文具：铅笔、钢笔、尺子，每人一样，不重复。',
+  clues:['小双用的不是铅笔，也不是尺子。','小文用的不是钢笔。','小武用的不是尺子。'],
+  ask:'小文用的是什么？', opts:['铅笔','钢笔','尺子'], ans:2,
+  why:'线索1：小双只能用钢笔。线索3：小武不是尺子，钢笔又是小双的，所以小武用铅笔。剩下的尺子就是小文的！'},
+ {t:'案子七：谁最高？', story:'小山、小海、小川三个人比身高，有最高的、中间的、最矮的。',
+  clues:['小海不是最高的。','小山比小川高。','小川不是最矮的。'],
+  ask:'最高的是谁？', opts:['小山','小海','小川'], ans:0,
+  why:'线索3：小川不是最矮的，那就是最高或中间。线索2：小山比小川还高，所以小山只能是最高的，小川是中间，小海是最矮的（也符合线索1）。'},
+ {t:'案子八：宝藏在哪个盒子？', story:'桌上有三个盒子：木头盒子、铁盒子和塑料盒子。宝藏只藏在一个盒子里。',
+  clues:['宝藏不在塑料盒子里。','宝藏在木头盒子或铁盒子里。','小狗闻了闻铁盒子，里面是空的。'],
+  ask:'宝藏藏在哪个盒子里？', opts:['木头盒子','铁盒子','塑料盒子'], ans:0,
+  why:'线索1先排除塑料盒子。线索3说铁盒子是空的，也排除。线索2说就在木头或铁盒子里，铁盒子排除了，答案就是木头盒子！'}
+];
+var ci=0, score=0, totalScore=0, solved=0, locked=false, shuffled=[];
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function newRun(){ shuffled=shuffle(CASES.slice()); ci=0; solved=0; showCase(); }
+function showCase(){
+  locked=false;
+  var c=shuffled[ci];
+  document.getElementById('progress').textContent='第 '+(ci+1)+' / '+CASES.length+' 个案子 · 已破案 '+solved+' 个';
+  document.getElementById('caseTitle').textContent='🕵️ '+c.t.split('：')[1];
+  document.getElementById('story').textContent=c.story;
+  var box=document.getElementById('clues'); box.innerHTML='';
+  c.clues.forEach(function(cl,i){
+    var d=document.createElement('div'); d.className='clue';
+    d.innerHTML='<small>线索'+(i+1)+'</small> '+cl;
+    d.onclick=function(){ d.classList.toggle('off'); };
+    box.appendChild(d);
+  });
+  document.getElementById('ask').textContent='❓ '+c.ask;
+  document.getElementById('nextBtn').classList.remove('show');
+  hideMsg();
+  var box2=document.getElementById('opts'); box2.innerHTML='';
+  c.opts.forEach(function(o,i){
+    var btn=document.createElement('button'); btn.textContent=o;
+    btn.onclick=function(){ pick(i,btn); };
+    box2.appendChild(btn);
+  });
+}
+function pick(i, btn){
+  if(locked) return;
+  var c=shuffled[ci];
+  if(i===c.ans){
+    locked=true; solved++; score+=30; totalScore+=30;
+    document.getElementById('score').textContent=totalScore;
+    btn.classList.add('right');
+    showMsg('🎉 破案啦！+30 分。推理过程：'+c.why,'good');
+    var nb=document.getElementById('nextBtn');
+    nb.textContent= ci<CASES.length-1?'下一个案子 ›':'🏁 看成绩';
+    nb.classList.add('show');
+  } else {
+    btn.classList.add('wrong'); btn.disabled=true;
+    showMsg('这个答案和线索对不上哦。再一条一条看线索，用排除法划掉不可能的，你一定能找到！','try');
+  }
+}
+function nextCase(){
+  ci++;
+  if(ci>=CASES.length){
+    document.getElementById('progress').textContent='全部案子破完！';
+    document.getElementById('caseTitle').textContent='🏆 小侦探结业啦';
+    document.getElementById('story').textContent='你一共破了 '+solved+' 个案子，总分 '+totalScore+'。推理的秘诀就是：先找最确定的线索，再一步一步排除。';
+    document.getElementById('clues').innerHTML='';
+    document.getElementById('ask').textContent='';
+    document.getElementById('opts').innerHTML='';
+    hideMsg();
+    var nb=document.getElementById('nextBtn');
+    nb.textContent='🔀 重新破案';
+    nb.onclick=function(){ nb.onclick=nextCase; newRun(); };
+    try{ window.parent.postMessage({type:'wansha:result', game:'detective', score:totalScore, rounds:solved, combo:0}, '*'); }catch(e){}
+    return;
+  }
+  showCase();
+}
+function showMsg(t,cls){ var m=document.getElementById('msg'); m.textContent=t; m.className='msg show '+cls; }
+function hideMsg(){ document.getElementById('msg').className='msg'; }
+newRun();
+</script>
+</body>
+</html>

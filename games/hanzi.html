@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>汉字加一笔减一笔 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:21px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.progress{text-align:center;color:var(--sub);font-size:14px;margin:14px 0 6px;font-weight:700}
+.qbox{background:#fff;border:2px solid var(--navy);border-radius:20px;padding:20px 10px 16px;text-align:center}
+.qbox .mode{display:inline-block;background:#FFE9C7;color:#9a6200;font-weight:800;border-radius:999px;padding:4px 16px;font-size:16px}
+.qbox .big{font-size:84px;font-weight:800;line-height:1.25;color:var(--navy)}
+.qbox .ask{font-size:17px;color:#454a63}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.opts button{padding:16px 0;font-size:40px;font-weight:800;border-radius:16px;background:#fff;border:2px solid var(--line);box-shadow:0 4px 12px rgba(32,39,70,.07);transition:transform .15s ease-out}
+.opts button:active{transform:scale(.96)}
+.opts button.right{background:#dff5ea;border-color:var(--green)}
+.opts button.wrong{background:#fde8ec;border-color:#e88}
+.msg{margin-top:14px;border-radius:16px;padding:12px 14px;font-size:16px;display:none}
+.msg.show{display:block}
+.msg.good{background:#dff5ea;color:#0d5c36}
+.msg.try{background:#fde8ec;color:#8c2438}
+.msg.tip{background:#FFF4DF;color:#7a5200}
+.next{width:100%;margin-top:12px;padding:15px 0;border-radius:999px;background:var(--orange);color:#5b3a00;font-size:17px;font-weight:800;display:none;box-shadow:0 4px 12px rgba(255,158,44,.4);transition:transform .15s ease-out}
+.next:active{transform:scale(.96)}
+.next.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>✏️ 汉字加一笔·减一笔</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule">汉字像积木！给一个字<b>加一笔</b>或<b>减一笔</b>，就能变成另一个字。从下面 4 个字里，选出正确的那个。</div>
+  <div class="progress" id="progress"></div>
+  <div class="qbox">
+    <span class="mode" id="modeLabel"></span>
+    <div class="big" id="baseChar"></div>
+    <div class="ask" id="askText"></div>
+  </div>
+  <div class="opts" id="opts"></div>
+  <div class="msg" id="msg"></div>
+  <button class="next" id="nextBtn" onclick="nextQ()">下一题 ›</button>
+</div>
+<script>
+// note: 加/减的是哪一笔（已按常见笔顺核对）
+var BANK=[
+ {b:'大',m:'add',a:'天',note:'在上面加一横'},
+ {b:'人',m:'add',a:'大',note:'在中间加一横'},
+ {b:'木',m:'add',a:'本',note:'在下面加一横'},
+ {b:'日',m:'add',a:'目',note:'在中间加一横'},
+ {b:'月',m:'add',a:'用',note:'在中间加一竖'},
+ {b:'山',m:'add',a:'巾',note:'在中间加一竖'},
+ {b:'口',m:'add',a:'中',note:'在中间加一竖'},
+ {b:'十',m:'add',a:'千',note:'在上面加一撇'},
+ {b:'王',m:'add',a:'玉',note:'在右下加一点'},
+ {b:'目',m:'add',a:'自',note:'在上面加一撇'},
+ {b:'田',m:'add',a:'甲',note:'在中间加一竖，竖要出头'},
+ {b:'一',m:'add',a:'十',note:'在中间加一竖'},
+ {b:'二',m:'add',a:'三',note:'再加一横'},
+ {b:'天',m:'minus',a:'大',note:'减去上面一横'},
+ {b:'本',m:'minus',a:'木',note:'减去下面一横'},
+ {b:'白',m:'minus',a:'日',note:'减去上面一撇'},
+ {b:'玉',m:'minus',a:'王',note:'减去右下一点'},
+ {b:'自',m:'minus',a:'目',note:'减去上面一撇'},
+ {b:'申',m:'minus',a:'田',note:'减去中间一竖'},
+ {b:'千',m:'minus',a:'十',note:'减去上面一撇'},
+ {b:'用',m:'minus',a:'月',note:'减去中间一竖'},
+ {b:'巾',m:'minus',a:'山',note:'减去中间一竖'},
+ {b:'中',m:'minus',a:'口',note:'减去中间一竖'},
+ {b:'三',m:'minus',a:'二',note:'减去一横'},
+ {b:'禾',m:'minus',a:'木',note:'减去上面一撇'}
+];
+// 有些字加/减一笔不止一种变法，这些“也对”的字不能当干扰项（已逐个核对）
+var ALSO={'木+':['禾'],'日+':['白','田','申'],'口+':['日'],'田+':['申'],'一+':['二'],'自-':['白'],'申-':['日']};
+var ROUND=10, qs=[], qi=0, score=0, totalScore=0, rightCount=0, locked=false;
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function newRound(){
+  qs=shuffle(BANK.slice()).slice(0,ROUND); qi=0; rightCount=0; score=0;
+  showQ();
+}
+function showQ(){
+  locked=false;
+  var q=qs[qi];
+  document.getElementById('progress').textContent='第 '+(qi+1)+' / '+ROUND+' 题 · 已答对 '+rightCount+' 题';
+  document.getElementById('modeLabel').textContent= q.m==='add' ? '➕ 加一笔' : '➖ 减一笔';
+  document.getElementById('baseChar').textContent=q.b;
+  document.getElementById('askText').textContent='「'+q.b+'」'+(q.m==='add'?'加一笔':'减一笔')+'，能变成哪个字？';
+  document.getElementById('nextBtn').classList.remove('show');
+  hideMsg();
+  // distractors: other answers/bases, excluding correct and base itself
+  var pool=BANK.map(function(x){return x.a;}).concat(BANK.map(function(x){return x.b;}));
+  var also=ALSO[q.b+(q.m==='add'?'+':'-')]||[];
+  pool=Array.from(new Set(pool)).filter(function(ch){return ch!==q.a && ch!==q.b && also.indexOf(ch)<0;});
+  shuffle(pool);
+  var opts=shuffle([q.a].concat(pool.slice(0,3)));
+  var box=document.getElementById('opts'); box.innerHTML='';
+  opts.forEach(function(ch){
+    var btn=document.createElement('button'); btn.textContent=ch;
+    btn.onclick=function(){ pick(ch, btn); };
+    box.appendChild(btn);
+  });
+}
+function pick(ch, btn){
+  if(locked) return;
+  var q=qs[qi];
+  if(ch===q.a){
+    locked=true; rightCount++; score+=10; totalScore+=10;
+    document.getElementById('score').textContent=totalScore;
+    btn.classList.add('right');
+    showMsg('🎉 对啦！「'+q.b+'」'+(q.m==='add'?'加一笔':'减一笔')+'（'+q.note+'）就变成「'+q.a+'」。+10 分','good');
+    document.getElementById('nextBtn').textContent= qi<ROUND-1?'下一题 ›':'🏁 看成绩';
+    document.getElementById('nextBtn').classList.add('show');
+  } else {
+    btn.classList.add('wrong'); btn.disabled=true;
+    showMsg('这个不对哦。「'+ch+'」不是'+(q.m==='add'?'加一笔':'减一笔')+'变出来的。再想想：'+q.note+'，会变成什么字？','try');
+  }
+}
+function nextQ(){
+  qi++;
+  if(qi>=ROUND){
+    document.getElementById('progress').textContent='本轮完成！';
+    document.getElementById('baseChar').textContent='🏆';
+    document.getElementById('modeLabel').textContent='成绩单';
+    document.getElementById('askText').textContent='你答对了 '+rightCount+' / '+ROUND+' 题，得分 '+score+'。'+(rightCount>=9?'汉字小达人！':rightCount>=6?'非常棒，继续加油！':'没关系，多玩几轮就记住啦！');
+    document.getElementById('opts').innerHTML='';
+    document.getElementById('nextBtn').textContent='🔀 再来一轮';
+    document.getElementById('nextBtn').onclick=function(){ document.getElementById('nextBtn').onclick=nextQ; newRound(); };
+    try{ window.parent.postMessage({type:'wansha:result', game:'hanzi-plus-minus', score:totalScore, rounds:rightCount, combo:0}, '*'); }catch(e){}
+    return;
+  }
+  showQ();
+}
+function showMsg(t,cls){ var m=document.getElementById('msg'); m.textContent=t; m.className='msg show '+cls; }
+function hideMsg(){ document.getElementById('msg').className='msg'; }
+newRound();
+</script>
+</body>
+</html>

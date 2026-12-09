@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>时间小管家 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:22px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.levels{display:flex;gap:10px;margin:14px 0}
+.levels button{flex:1;padding:12px 0;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:16px;font-weight:700;transition:transform .15s ease-out}
+.levels button:active{transform:scale(.96)}
+.levels button.on{border-color:var(--orange2);background:#FFF4DF}
+h3.sec{font-size:16px;font-weight:800;margin:14px 0 8px}
+.timeline{border-left:4px solid var(--orange);margin-left:8px;padding-left:14px}
+.slot{display:flex;align-items:center;gap:10px;background:#fff;border:1px dashed #c9cde0;border-radius:14px;padding:10px 12px;margin-bottom:8px;min-height:56px}
+.slot .time{font-weight:800;color:var(--navy);width:52px;flex:none}
+.slot .what{font-size:16px;font-weight:700}
+.slot.filled{border-style:solid;border-color:var(--line)}
+.slot.ok{border-color:var(--green);background:#eafaf2}
+.slot.bad{border-color:#e88;background:#fde8ec}
+.slot.empty .what{color:var(--sub);font-weight:400;font-size:14px}
+.pool{display:flex;flex-wrap:wrap;gap:10px}
+.act{padding:12px 14px;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:16px;font-weight:700;box-shadow:0 3px 8px rgba(32,39,70,.06);transition:transform .15s ease-out}
+.act:active{transform:scale(.96)}
+.check{width:100%;margin-top:14px;padding:15px 0;border-radius:999px;background:var(--orange);color:#5b3a00;font-size:17px;font-weight:800;box-shadow:0 4px 12px rgba(255,158,44,.4);transition:transform .15s ease-out}
+.check:active{transform:scale(.96)}
+.msg{margin-top:12px;border-radius:16px;padding:12px 14px;font-size:16px;display:none}
+.msg.show{display:block}
+.msg.good{background:#dff5ea;color:#0d5c36}
+.msg.try{background:#fde8ec;color:#8c2438}
+.msg.tip{background:#FFF4DF;color:#7a5200}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>⏰ 时间小管家</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule">把下面的<b>活动卡</b>按先后顺序放进一天的时间轴：点一张活动卡，它就会排到下一个空位；放错了，点时间轴里的卡可以把它拿回来。</div>
+  <div class="levels">
+    <button id="lvDay1" class="on" onclick="setDay(0)">🎒 上学日</button>
+    <button id="lvDay2" onclick="setDay(1)">🌳 周末日</button>
+  </div>
+  <h3 class="sec">🕐 今天的时间轴</h3>
+  <div class="timeline" id="timeline"></div>
+  <h3 class="sec">🎴 活动卡（点一张放上去）</h3>
+  <div class="pool" id="pool"></div>
+  <button class="check" onclick="checkOrder()">✔ 排好了，检查一下</button>
+  <div class="msg" id="msg"></div>
+</div>
+<script>
+// order: 正确顺序的下标就是数组顺序；time 为该活动的大致时间
+var DAYS=[
+ {name:'上学日', acts:[
+   {e:'🛏️', n:'起床刷牙洗脸', t:'7:00'},
+   {e:'🍳', n:'吃早餐', t:'7:20'},
+   {e:'🎒', n:'背书包去上学', t:'7:40'},
+   {e:'📚', n:'上午上课学习', t:'8:00'},
+   {e:'🍚', n:'吃午饭', t:'12:00'},
+   {e:'📖', n:'下午上课学习', t:'14:00'},
+   {e:'✏️', n:'回家写作业', t:'17:30'},
+   {e:'🛁', n:'洗澡，准备睡觉', t:'20:30'},
+   {e:'😴', n:'上床睡觉', t:'21:00'}
+ ]},
+ {name:'周末日', acts:[
+   {e:'🛏️', n:'起床刷牙洗脸', t:'8:00'},
+   {e:'🍳', n:'吃早餐', t:'8:20'},
+   {e:'🌳', n:'去公园玩', t:'9:00'},
+   {e:'🍚', n:'吃午饭', t:'12:00'},
+   {e:'😴', n:'午睡休息', t:'13:00'},
+   {e:'📚', n:'去图书馆看书', t:'15:00'},
+   {e:'🍲', n:'吃晚饭', t:'18:00'},
+   {e:'📺', n:'看一会儿电视', t:'19:00'},
+   {e:'🛁', n:'洗澡，准备睡觉', t:'20:30'},
+   {e:'🌙', n:'上床睡觉', t:'21:00'}
+ ]}
+];
+var day=0, placed=[], score=0, totalScore=0, attempts=0, dayDone={};
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function setDay(d){
+  day=d; placed=[]; attempts=0;
+  document.getElementById('lvDay1').classList.toggle('on', d===0);
+  document.getElementById('lvDay2').classList.toggle('on', d===1);
+  hideMsg(); render();
+}
+function poolActs(){
+  var used={}; placed.forEach(function(idx){ used[idx]=true; });
+  return DAYS[day].acts.map(function(a,i){return i;}).filter(function(i){return !used[i];});
+}
+var poolOrder=[];
+function render(){
+  var acts=DAYS[day].acts;
+  var tl=document.getElementById('timeline'); tl.innerHTML='';
+  acts.forEach(function(a,i){
+    var slot=document.createElement('div');
+    var has=placed.length>i;
+    slot.className='slot '+(has?'filled':'empty');
+    slot.id='slot'+i;
+    slot.innerHTML='<div class="time">'+a.t+'</div><div class="what">'+(has?(acts[placed[i]].e+' '+acts[placed[i]].n):'（空）')+'</div>';
+    if(has){ (function(pos){ slot.onclick=function(){ removeAt(pos); }; })(i); }
+    tl.appendChild(slot);
+  });
+  var pool=document.getElementById('pool'); pool.innerHTML='';
+  poolOrder.forEach(function(idx){
+    if(placed.indexOf(idx)>=0) return;
+    var b=document.createElement('button'); b.className='act';
+    b.textContent=acts[idx].e+' '+acts[idx].n;
+    b.onclick=function(){ place(idx); };
+    pool.appendChild(b);
+  });
+}
+function place(idx){
+  var acts=DAYS[day].acts;
+  if(placed.length>=acts.length) return;
+  placed.push(idx); hideMsg(); clearMarks(); render();
+}
+function removeAt(pos){
+  placed.splice(pos,1); hideMsg(); clearMarks(); render();
+}
+function clearMarks(){ document.querySelectorAll('.slot').forEach(function(s){ s.classList.remove('ok','bad'); }); }
+function checkOrder(){
+  var acts=DAYS[day].acts;
+  if(placed.length<acts.length){ showMsg('还有 '+(acts.length-placed.length)+' 张活动卡没放上去，先把一天排满吧！','tip'); return; }
+  attempts++;
+  var wrong=[];
+  placed.forEach(function(idx,i){ if(idx!==i) wrong.push(i); });
+  clearMarks();
+  placed.forEach(function(idx,i){
+    var el=document.getElementById('slot'+i);
+    if(el) el.classList.add(idx===i?'ok':'bad');
+  });
+  if(wrong.length===0){
+    if(!dayDone[day]){
+      dayDone[day]=true;
+      var gain=Math.max(40, 100-attempts*15); score+=gain; totalScore+=gain;
+      document.getElementById('score').textContent=totalScore;
+      try{ window.parent.postMessage({type:'wansha:result', game:'time-manager', score:totalScore, rounds:Object.keys(dayDone).length, combo:0}, '*'); }catch(e){}
+      showMsg('🎉 排对啦！这一天安排得明明白白，本关 +'+gain+' 分。'+(day===0?'再去试试「周末日」吧！':'两个日子都排好啦，你就是时间小管家！'),'good');
+    } else {
+      showMsg('🎉 排对啦！这一天安排得明明白白。','good');
+    }
+    return;
+  }
+  // gentle hint: find first wrong slot and describe
+  var i=wrong[0];
+  var should=acts[i], got=acts[placed[i]];
+  showMsg('有 '+wrong.length+' 个位置还不对（红色的）。比如 '+should.t+' 应该是「'+should.e+' '+should.n+'」，现在放的是「'+got.n+'」。点红色的卡可以拿回来重排，慢慢想！','try');
+}
+function showMsg(t,cls){ var m=document.getElementById('msg'); m.textContent=t; m.className='msg show '+cls; }
+function hideMsg(){ document.getElementById('msg').className='msg'; }
+function initDay(){
+  poolOrder=shuffle(DAYS[day].acts.map(function(_,i){return i;}));
+  render();
+}
+var _origSetDay=setDay;
+setDay=function(d){ _origSetDay(d); initDay(); };
+initDay();
+</script>
+</body>
+</html>

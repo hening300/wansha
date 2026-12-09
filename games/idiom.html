@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>看图猜成语 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:22px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.progress{text-align:center;color:var(--sub);font-size:14px;margin:14px 0 6px;font-weight:700}
+.qbox{background:#fff;border:2px solid var(--purple);border-radius:20px;padding:26px 10px;text-align:center;font-size:52px;line-height:1.4;letter-spacing:4px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.opts button{padding:18px 0;font-size:21px;font-weight:800;border-radius:16px;background:#fff;border:2px solid var(--line);box-shadow:0 4px 12px rgba(32,39,70,.07);transition:transform .15s ease-out;letter-spacing:2px}
+.opts button:active{transform:scale(.96)}
+.opts button.right{background:#dff5ea;border-color:var(--green)}
+.opts button.wrong{background:#fde8ec;border-color:#e88}
+.msg{margin-top:14px;border-radius:16px;padding:12px 14px;font-size:16px;display:none}
+.msg.show{display:block}
+.msg.good{background:#dff5ea;color:#0d5c36}
+.msg.try{background:#fde8ec;color:#8c2438}
+.msg.tip{background:#FFF4DF;color:#7a5200}
+.hintbtn{width:100%;margin-top:10px;padding:12px 0;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:700}
+.next{width:100%;margin-top:12px;padding:15px 0;border-radius:999px;background:var(--orange);color:#5b3a00;font-size:17px;font-weight:800;display:none;box-shadow:0 4px 12px rgba(255,158,44,.4);transition:transform .15s ease-out}
+.next:active{transform:scale(.96)}
+.next.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🖼️ 看图猜成语</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule">看看图片里的图案，把每个图案读成一个字或一个数，拼起来就是一个<b>成语</b>！从下面 4 个成语里选对的那个。</div>
+  <div class="progress" id="progress"></div>
+  <div class="qbox" id="qbox"></div>
+  <div class="opts" id="opts"></div>
+  <button class="hintbtn" onclick="showHint()">💡 给个提示</button>
+  <div class="msg" id="msg"></div>
+  <button class="next" id="nextBtn" onclick="nextQ()">下一题 ›</button>
+</div>
+<script>
+var BANK=[
+ {e:'1️⃣ 🪨 2️⃣ 🐦', a:'一石二鸟', mean:'做一件事，同时得到两个好处。', hint:'第一个图案是数字，后面有石头和鸟。'},
+ {e:'3️⃣ ❤️ 2️⃣ 💭', a:'三心二意', mean:'做事不专心，一会儿想这个，一会儿想那个。', hint:'数一数有几颗心、几个想法。'},
+ {e:'5️⃣ ✨ 🔟 🎨', a:'五光十色', mean:'颜色又多又亮，好看极了。', hint:'光和颜色，前面是两个数字。'},
+ {e:'7️⃣ ⬆️ 8️⃣ ⬇️', a:'七上八下', mean:'心里慌慌的，不安稳。', hint:'两个数字，一个向上，一个向下。'},
+ {e:'9️⃣ 🐂 1️⃣ 🪶', a:'九牛一毛', mean:'很多很多东西里面的一点点，小得不算什么。', hint:'好多头牛，和一根羽毛。'},
+ {e:'1️⃣ ❤️ 1️⃣ 💭', a:'一心一意', mean:'专心做一件事，不想别的。', hint:'两个“一”排排队。'},
+ {e:'🎨 🐍 ➕ 🦶', a:'画蛇添足', mean:'本来已经好了，还要多做多余的事，反而坏了事。', hint:'画一条蛇，还给它加上脚。'},
+ {e:'🧍 🌳 🪵 🐰', a:'守株待兔', mean:'死等着运气来，不主动努力，是不行的。', hint:'一个人守在树桩旁，等兔子撞上来。'},
+ {e:'🐂 🎹 🎵', a:'对牛弹琴', mean:'跟不懂的人讲深奥的道理，白费力气。', hint:'给牛弹琴，牛可听不懂。'},
+ {e:'🕳️ ⬇️ 🐸', a:'井底之蛙', mean:'见识太少，像井底的青蛙，只看得见一小片天。', hint:'井的最下面住着谁？'},
+ {e:'🐴 🏃 🏆', a:'马到成功', mean:'事情一开始就成功了，特别顺利。', hint:'马一跑到，好事就来了。'},
+ {e:'🏹 🦅 🦅', a:'一箭双雕', mean:'一支箭射中两只雕，也是做一件事得到两个好处。', hint:'一支箭，两只大鸟。'},
+ {e:'🐲 🐴 ✨', a:'龙马精神', mean:'像龙马一样有精神、有劲头。', hint:'龙和马都精神抖擞。'},
+ {e:'3️⃣ 🧑 6️⃣ 💪', a:'三头六臂', mean:'本领特别大，能做很多事。', hint:'数一数头和手臂有几个。'},
+ {e:'1️⃣ ✋ 2️⃣ 🎁', a:'一举两得', mean:'做一件事，同时得到两个好处。', hint:'一次行动，两份收获。'},
+ {e:'🐑 💨 🔧 🧱', a:'亡羊补牢', mean:'出了问题及时补救，还不算晚。', hint:'羊跑了，赶紧把羊圈修好。'}
+];
+var ROUND=8, qs=[], qi=0, score=0, totalScore=0, rightCount=0, locked=false, hintUsed=false;
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function newRound(){ qs=shuffle(BANK.slice()).slice(0,ROUND); qi=0; rightCount=0; score=0; showQ(); }
+function showQ(){
+  locked=false; hintUsed=false;
+  var q=qs[qi];
+  document.getElementById('progress').textContent='第 '+(qi+1)+' / '+ROUND+' 题 · 已答对 '+rightCount+' 题';
+  document.getElementById('qbox').textContent=q.e;
+  document.getElementById('nextBtn').classList.remove('show');
+  hideMsg();
+  var pool=BANK.map(function(x){return x.a;}).filter(function(x){return x!==q.a;});
+  shuffle(pool);
+  var opts=shuffle([q.a].concat(pool.slice(0,3)));
+  var box=document.getElementById('opts'); box.innerHTML='';
+  opts.forEach(function(t){
+    var btn=document.createElement('button'); btn.textContent=t;
+    btn.onclick=function(){ pick(t,btn); };
+    box.appendChild(btn);
+  });
+}
+function pick(t, btn){
+  if(locked) return;
+  var q=qs[qi];
+  if(t===q.a){
+    locked=true; rightCount++;
+    var gain=hintUsed?10:15; score+=gain; totalScore+=gain;
+    document.getElementById('score').textContent=totalScore;
+    btn.classList.add('right');
+    showMsg('🎉 猜对啦！「'+q.a+'」：'+q.mean+' +'+gain+' 分','good');
+    var nb=document.getElementById('nextBtn');
+    nb.textContent= qi<ROUND-1?'下一题 ›':'🏁 看成绩';
+    nb.classList.add('show');
+  } else {
+    btn.classList.add('wrong'); btn.disabled=true;
+    showMsg('不是这个哦。把每个图案都读出来，连起来再想想——点「给个提示」也可以。','try');
+  }
+}
+function showHint(){
+  if(locked) return;
+  hintUsed=true;
+  showMsg('💡 提示：'+qs[qi].hint+'（用提示答对得 10 分）','tip');
+}
+function nextQ(){
+  qi++;
+  if(qi>=ROUND){
+    document.getElementById('progress').textContent='本轮完成！';
+    document.getElementById('qbox').textContent='🏆';
+    document.getElementById('opts').innerHTML='';
+    showMsg('你猜对了 '+rightCount+' / '+ROUND+' 个成语，得分 '+score+'。'+(rightCount>=7?'成语小达人！':rightCount>=4?'很不错，成语就是这样攒起来的！':'没关系，把每个成语的意思记住，下次就能猜对啦！'),'good');
+    var nb=document.getElementById('nextBtn');
+    nb.textContent='🔀 再来一轮';
+    nb.onclick=function(){ nb.onclick=nextQ; newRound(); };
+    try{ window.parent.postMessage({type:'wansha:result', game:'idiom-guess', score:totalScore, rounds:rightCount, combo:0}, '*'); }catch(e){}
+    return;
+  }
+  showQ();
+}
+function showMsg(t,cls){ var m=document.getElementById('msg'); m.textContent=t; m.className='msg show '+cls; }
+function hideMsg(){ document.getElementById('msg').className='msg'; }
+newRound();
+</script>
+</body>
+</html>
