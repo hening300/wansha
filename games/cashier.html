@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小小收银员 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:22px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.levels{display:flex;gap:8px;margin:14px 0}
+.levels button{flex:1;padding:11px 0;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:15px;font-weight:700;transition:transform .15s ease-out}
+.levels button:active{transform:scale(.96)}
+.levels button.on{border-color:var(--orange2);background:#FFF4DF}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:14px}
+.panel h2{font-size:18px;font-weight:800;margin-bottom:8px}
+.task{font-size:17px;background:#FFF4DF;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.item{border:2px solid var(--line);border-radius:16px;padding:10px 4px 8px;text-align:center;background:#fff;transition:transform .15s ease-out}
+.item:active{transform:scale(.96)}
+.item .em{font-size:32px}
+.item .nm{font-size:14px;font-weight:700;margin-top:2px}
+.item .pr{font-size:13px;color:var(--sub)}
+.item.sel{border-color:var(--green);background:#eafaf2}
+.item.sel .nm::after{content:' ✓';color:#157347}
+.cart{margin-top:12px;font-size:15px;color:#454a63}
+.display{background:var(--navy);color:#fff;border-radius:16px;padding:14px;text-align:right;font-size:30px;font-weight:800;min-height:68px;letter-spacing:1px}
+.display small{display:block;font-size:13px;font-weight:400;color:#c9cde0;text-align:left;letter-spacing:0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.pad button{padding:16px 0;font-size:22px;font-weight:800;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 3px 8px rgba(32,39,70,.06);transition:transform .15s ease-out}
+.pad button:active{transform:scale(.96)}
+.pad button.fn{background:#FFE9C7;color:#9a6200;font-size:17px}
+.pad button.ok{background:var(--orange);color:#5b3a00}
+.msg{margin-top:12px;border-radius:14px;padding:11px 13px;font-size:16px;display:none}
+.msg.show{display:block}
+.msg.good{background:#dff5ea;color:#0d5c36}
+.msg.try{background:#fde8ec;color:#8c2438}
+.msg.tip{background:#FFF4DF;color:#7a5200}
+.bigbtn{width:100%;margin-top:12px;padding:15px 0;border-radius:999px;background:var(--orange);color:#5b3a00;font-size:17px;font-weight:800;box-shadow:0 4px 12px rgba(255,158,44,.4);transition:transform .15s ease-out}
+.bigbtn:active{transform:scale(.96)}
+.paynote{font-size:19px;text-align:center;background:#eafaf2;border-radius:12px;padding:12px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🧾 小小收银员</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule">你是小超市的收银员！按顾客的清单<b>选商品</b>，再<b>算总价</b>、<b>找零钱</b>。预算别超支哦。</div>
+  <div class="levels">
+    <button id="lv1" class="on" onclick="setLevel(1)">🌱 简单<br><small style="font-weight:400;color:var(--sub)">整元</small></button>
+    <button id="lv2" onclick="setLevel(2)">🌿 进阶<br><small style="font-weight:400;color:var(--sub)">带角</small></button>
+    <button id="lv3" onclick="setLevel(3)">🚀 挑战<br><small style="font-weight:400;color:var(--sub)">带分·有数量</small></button>
+  </div>
+  <div id="stage"></div>
+</div>
+<script>
+// price in cents to avoid float errors
+var SHOP=[
+ {e:'✏️',n:'铅笔',p:100},{e:'📏',n:'尺子',p:200},{e:'🧽',n:'橡皮',p:50},
+ {e:'📓',n:'本子',p:300},{e:'🍎',n:'苹果',p:250},{e:'🥛',n:'牛奶',p:400},
+ {e:'🍞',n:'面包',p:350},{e:'🖊️',n:'水笔',p:150},{e:'🍊',n:'橙子',p:300},
+ {e:'🧃',n:'果汁',p:500},{e:'🍪',n:'饼干',p:450},{e:'🎨',n:'彩笔',p:600}
+];
+var level=1, cart=[], budget=0, totalCents=0, payCents=0, score=0, customers=0, stage='pick', inputStr='';
+function money(c){ var y=Math.floor(c/100), rest=c%100; if(rest===0) return y+'元'; var jiao=Math.floor(rest/10), fen=rest%10; var s=y+'元'; if(jiao>0) s+=jiao+'角'; if(fen>0) s+=fen+'分'; return s; }
+function moneyShort(c){ return (c/100).toFixed(2).replace(/\.?0+$/,'')+'元'; }
+function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
+function setLevel(l){ level=l; ['lv1','lv2','lv3'].forEach(function(id,i){ document.getElementById(id).classList.toggle('on', i===l-1); }); newCustomer(); }
+function priceFor(item){
+  if(level===1) return Math.round(item.p/100)*100 || 100; // 整元
+  if(level===2) return Math.round(item.p/50)*50;          // 到角（0.5步进）
+  return item.p;                                            // 原价含分
+}
+function newCustomer(){
+  stage='pick'; inputStr=''; picked=[];
+  var count = level===1?2:(level===2?3:3);
+  var pool=SHOP.slice(); cart=[];
+  for(var i=0;i<count;i++){ var idx=Math.floor(Math.random()*pool.length); var it=pool.splice(idx,1)[0];
+    var qty = (level===3 && Math.random()<0.5)?2:1;
+    cart.push({e:it.e, n:it.n, p:priceFor(it), qty:qty});
+  }
+  totalCents=cart.reduce(function(s,c){return s+c.p*c.qty;},0);
+  var bills=[1000,2000,5000];
+  payCents=bills.find(function(b){return b>totalCents;}) || 5000;
+  budget=payCents;
+  renderPick();
+}
+function renderPick(){
+  var taskTxt='🛒 顾客想买：'+cart.map(function(c){return c.n+(c.qty>1?' ×'+c.qty:'');}).join('、')+'（预算 '+money(budget)+'，点一点把商品放进购物篮）';
+  var html='<div class="panel"><h2>第一步：选商品 🧺</h2><div class="task">'+taskTxt+'</div><div class="shelf">';
+  SHOP.forEach(function(it,i){
+    var sel=picked.indexOf(it.n)>=0;
+    html+='<button class="item'+(sel?' sel':'')+'" onclick="toggleItem('+i+')"><div class="em">'+it.e+'</div><div class="nm">'+it.n+'</div><div class="pr">'+moneyShort(priceFor(it))+'</div></button>';
+  });
+  html+='</div><div class="cart" id="cartLine"></div><div class="msg" id="msg"></div><button class="bigbtn" onclick="checkPick()">✔ 选好了，去算总价</button></div>';
+  document.getElementById('stage').innerHTML=html;
+  updateCartLine();
+}
+var picked=[];
+function toggleItem(i){
+  var name=SHOP[i].n;
+  var pos=picked.indexOf(name);
+  if(pos>=0) picked.splice(pos,1); else picked.push(name);
+  var btns=document.querySelectorAll('.item');
+  btns[i].classList.toggle('sel', picked.indexOf(name)>=0);
+  updateCartLine();
+}
+function updateCartLine(){
+  var el=document.getElementById('cartLine'); if(!el) return;
+  el.textContent=picked.length?('购物篮里有：'+picked.join('、')):'购物篮还是空的，点上面的商品放进来。';
+}
+function showMsg(t,cls){ var m=document.getElementById('msg'); if(!m) return; m.textContent=t; m.className='msg show '+cls; }
+function checkPick(){
+  var need=cart.map(function(c){return c.n;}).sort().join(',');
+  var got=picked.slice().sort().join(',');
+  if(got!==need){ showMsg('再看看清单哦：需要买的是 '+cart.map(function(c){return c.n;}).join('、')+'。多了去掉，少了补上，你可以的！','try'); return; }
+  stage='total'; inputStr=''; renderCalc('total');
+}
+function renderCalc(kind){
+  var isTotal = kind==='total';
+  var title=isTotal?'第二步：算总价 💰':'第三步：找零钱 🪙';
+  var detail=isTotal
+    ? cart.map(function(c){return c.n+' '+moneyShort(c.p)+(c.qty>1?' ×'+c.qty+' = '+moneyShort(c.p*c.qty):'');}).join(' ＋ ')
+    : '顾客付了 '+money(payCents)+'，总价是 '+money(totalCents)+'。要找给他多少钱呢？';
+  var label=isTotal?'一共多少钱？（输入元，可以带小数点）':'找零多少钱？（输入元，可以带小数点）';
+  var html='<div class="panel"><h2>'+title+'</h2>'
+    +(isTotal?'<div class="task">'+detail+'</div>':'<div class="paynote">💵 顾客付了 <b>'+money(payCents)+'</b><br><small style="color:var(--sub)">总价 '+money(totalCents)+'</small></div>')
+    +'<div class="display"><small>'+label+'</small><span id="disp">0</span> 元</div>'
+    +'<div class="pad">'
+    +['1','2','3','4','5','6','7','8','9','.','0'].map(function(k){return '<button onclick="pressKey(\''+k+'\')">'+k+'</button>';}).join('')
+    +'<button class="fn" onclick="pressKey(\'del\')">⌫ 删</button>'
+    +'<button class="ok" style="grid-column:span 3" onclick="submitCalc(\''+kind+'\')">✅ 确 定</button>'
+    +'</div><div class="msg" id="msg"></div></div>';
+  document.getElementById('stage').innerHTML=html;
+  updateDisp();
+}
+function pressKey(k){
+  if(k==='del'){ inputStr=inputStr.slice(0,-1); }
+  else if(k==='.'){ if(inputStr.indexOf('.')<0) inputStr+=(inputStr===''?'0.':'.'); }
+  else { if(inputStr.replace('.','').length<6) inputStr+=k; }
+  updateDisp();
+}
+function updateDisp(){ var d=document.getElementById('disp'); if(d) d.textContent=inputStr===''?'0':inputStr; }
+function inputCents(){
+  if(inputStr===''||inputStr==='.') return null;
+  return Math.round(parseFloat(inputStr)*100);
+}
+function gain(n){ score+=n; document.getElementById('score').textContent=score; }
+function submitCalc(kind){
+  var v=inputCents();
+  if(v===null){ showMsg('先输入金额再点确定哦。','tip'); return; }
+  if(kind==='total'){
+    if(v===totalCents){ gain(level*10); stage='change'; inputStr=''; renderCalc('change'); }
+    else showMsg('总价还不对哦。再慢慢算一次：'+cart.map(function(c){return moneyShort(c.p)+(c.qty>1?'×'+c.qty:'');}).join(' 加 ')+'，一位一位加，别着急！','try');
+  } else {
+    var change=payCents-totalCents;
+    if(v===change){
+      customers++; gain(20+level*5);
+      try{ window.parent.postMessage({type:'wansha:result', game:'cashier', score:score, rounds:customers, combo:0}, '*'); }catch(e){}
+      var html='<div class="panel" style="text-align:center"><h2>🎉 服务完成！</h2><p style="font-size:17px;margin:8px 0">总价 '+money(totalCents)+'，找零 '+money(change)+'，全对！<br>你已经服务了 '+customers+' 位顾客，得分 '+score+'。</p><button class="bigbtn" onclick="nextCustomer()">👋 下一位顾客</button></div>';
+      document.getElementById('stage').innerHTML=html;
+    } else showMsg('找零还不对哦。用付的钱减去总价：'+money(payCents)+' － '+money(totalCents)+'，再算一次试试！','try');
+  }
+}
+function nextCustomer(){ picked=[]; newCustomer(); }
+newCustomer();
+</script>
+</body>
+</html>

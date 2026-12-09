@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>记忆翻牌 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:22px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.levels{display:flex;gap:10px;margin:14px 0}
+.levels button{flex:1;padding:12px 0;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:16px;font-weight:700;transition:transform .15s ease-out}
+.levels button:active{transform:scale(.96)}
+.levels button.on{border-color:var(--orange2);background:#FFF4DF}
+.hud{display:flex;gap:10px;margin-bottom:12px}
+.hud .cell{flex:1;background:#fff;border:1px solid var(--line);border-radius:14px;text-align:center;padding:8px 4px}
+.hud .v{font-size:20px;font-weight:800;color:var(--navy)}
+.hud .k{font-size:12px;color:var(--sub)}
+.board{display:grid;gap:10px}
+.board.c3{grid-template-columns:repeat(4,1fr)}
+.board.c4{grid-template-columns:repeat(4,1fr)}
+.mcard{aspect-ratio:3/3.4;border-radius:16px;background:linear-gradient(150deg,#8f76e8,#B49BF4);display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;font-weight:800;box-shadow:0 4px 12px rgba(32,39,70,.15);transition:transform .15s ease-out;user-select:none}
+.mcard:active{transform:scale(.96)}
+.mcard.open{background:#fff;border:2px solid var(--purple);font-size:38px;box-shadow:none}
+.mcard.done{background:#dff5ea;border:2px solid var(--green);font-size:38px;box-shadow:none}
+.win{margin-top:16px;background:#dff5ea;color:#0d5c36;border-radius:16px;padding:14px;font-size:17px;display:none;text-align:center}
+.win.show{display:block}
+.again{width:100%;margin-top:12px;padding:15px 0;border-radius:999px;background:var(--orange);color:#5b3a00;font-size:17px;font-weight:800;box-shadow:0 4px 12px rgba(255,158,44,.4);transition:transform .15s ease-out}
+.again:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🧠 记忆翻牌</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule">翻开两张牌，图案<b>一样</b>就配对成功！记住每张牌的位置，用最少的步数把它们全部配完。</div>
+  <div class="levels">
+    <button id="lvEasy" class="on" onclick="setLevel(6)">🌱 入门<br><small style="font-weight:400;color:var(--sub)">6 对牌</small></button>
+    <button id="lvHard" onclick="setLevel(8)">🚀 进阶<br><small style="font-weight:400;color:var(--sub)">8 对牌</small></button>
+  </div>
+  <div class="hud">
+    <div class="cell"><div class="v" id="steps">0</div><div class="k">翻牌步数</div></div>
+    <div class="cell"><div class="v" id="pairs">0/6</div><div class="k">已配对</div></div>
+    <div class="cell"><div class="v" id="time">0:00</div><div class="k">用时</div></div>
+  </div>
+  <div class="board c3" id="board"></div>
+  <div class="win" id="win"></div>
+  <button class="again" onclick="newGame()">🔀 再来一局</button>
+</div>
+<script>
+var EMOJIS=['🍎','🐶','🌻','🚗','🍓','🐳','🎈','🍇','🦋','⭐','🍕','🐼'];
+var pairCount=6, deck=[], openIdx=[], matched=0, steps=0, lock=false, timer=null, seconds=0, totalScore=0, started=false;
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function fmt(s){ return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
+function setLevel(n){
+  pairCount=n;
+  document.getElementById('lvEasy').classList.toggle('on', n===6);
+  document.getElementById('lvHard').classList.toggle('on', n===8);
+  newGame();
+}
+function newGame(){
+  clearInterval(timer); seconds=0; steps=0; matched=0; openIdx=[]; lock=false; started=false;
+  document.getElementById('time').textContent='0:00';
+  document.getElementById('steps').textContent='0';
+  document.getElementById('win').classList.remove('show');
+  var picks=shuffle(EMOJIS.slice()).slice(0,pairCount);
+  deck=shuffle(picks.concat(picks).map(function(e){return {e:e, done:false};}));
+  document.getElementById('pairs').textContent='0/'+pairCount;
+  render();
+}
+function render(){
+  var b=document.getElementById('board'); b.innerHTML='';
+  b.className='board '+(pairCount===6?'c3':'c4');
+  deck.forEach(function(card,i){
+    var d=document.createElement('div');
+    var isOpen=openIdx.indexOf(i)>=0;
+    d.className='mcard'+(card.done?' done':(isOpen?' open':''));
+    d.textContent=(card.done||isOpen)?card.e:'?';
+    d.onclick=function(){ flip(i); };
+    b.appendChild(d);
+  });
+}
+function flip(i){
+  if(lock || deck[i].done || openIdx.indexOf(i)>=0) return;
+  if(!started){ started=true; timer=setInterval(function(){ seconds++; document.getElementById('time').textContent=fmt(seconds); },1000); }
+  openIdx.push(i); render();
+  if(openIdx.length===2){
+    steps++; document.getElementById('steps').textContent=steps;
+    var a=deck[openIdx[0]], c=deck[openIdx[1]];
+    if(a.e===c.e){
+      a.done=c.done=true; matched++; openIdx=[];
+      document.getElementById('pairs').textContent=matched+'/'+pairCount;
+      render();
+      if(matched===pairCount) winGame();
+    } else {
+      lock=true;
+      setTimeout(function(){ openIdx=[]; lock=false; render(); }, 750);
+    }
+  }
+}
+function winGame(){
+  clearInterval(timer);
+  var par=pairCount*2; // 参考步数
+  var stars = steps<=par?3 : (steps<=Math.round(par*1.6)?2:1);
+  var gain = Math.max(30, pairCount*30 - steps*3 - seconds) + (stars===3?40:0);
+  totalScore+=gain;
+  document.getElementById('score').textContent=totalScore;
+  var w=document.getElementById('win');
+  w.innerHTML='🎉 全部配对成功！<br>'+'⭐'.repeat(stars)+' 用了 '+steps+' 步、'+fmt(seconds)+'，本局 +'+gain+' 分。<br>你的记忆力真棒！';
+  w.classList.add('show');
+  try{ window.parent.postMessage({type:'wansha:result', game:'memory-flip', score:totalScore, rounds:matched, combo:stars}, '*'); }catch(e){}
+}
+newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>造句牌 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:22px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.slot{border-radius:20px;padding:12px;min-height:118px;color:#fff;position:relative;overflow:hidden}
+.slot .lab{font-size:13px;font-weight:700;opacity:.9}
+.slot .word{font-size:23px;font-weight:800;margin-top:8px;line-height:1.35}
+.slot .re{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:700;transition:transform .15s ease-out}
+.slot .re:active{transform:scale(.96)}
+.s0{background:linear-gradient(150deg,#FF9E2C,#FFB84D)}
+.s1{background:linear-gradient(150deg,#3FB68A,#68CFA4)}
+.s2{background:linear-gradient(150deg,#8f76e8,#B49BF4)}
+.s3{background:linear-gradient(150deg,#4a5aa8,#2b3560)}
+.sentence{margin-top:16px;background:#fff;border:2px solid var(--orange);border-radius:20px;padding:18px 16px;font-size:21px;font-weight:800;line-height:1.6;text-align:center;min-height:92px;display:flex;align-items:center;justify-content:center}
+.funny{margin-top:10px;background:#FFF4DF;border-radius:14px;padding:10px 14px;font-size:15px;color:#7a5200;display:none}
+.funny.show{display:block}
+.draw{width:100%;margin-top:16px;padding:16px 0;border-radius:999px;background:var(--orange);color:#5b3a00;font-size:19px;font-weight:800;box-shadow:0 6px 16px rgba(255,158,44,.4);transition:transform .15s ease-out}
+.draw:active{transform:scale(.96)}
+.row{display:flex;gap:10px;margin-top:10px}
+.row button{flex:1;padding:13px 0;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:700;transition:transform .15s ease-out}
+.row button:active{transform:scale(.96)}
+h3.sec{font-size:16px;font-weight:800;margin:20px 0 8px}
+.fav-item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px;margin-bottom:8px}
+.empty{color:var(--sub);font-size:14px;background:rgba(255,255,255,.7);border:1px dashed var(--line);border-radius:14px;padding:14px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🃏 造句牌</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule">点「抽牌」，抽出 <b>谁、做什么、在哪里、怎么样</b> 四张牌，拼成一个句子。哪张不满意，点牌上的「换一张」就行。抽到搞笑句子有额外分哦！</div>
+  <div class="slots" id="slots"></div>
+  <div class="sentence" id="sentence">点下面的「抽牌」开始吧！</div>
+  <div class="funny" id="funny"></div>
+  <button class="draw" onclick="drawAll()">🎲 抽 牌</button>
+  <div class="row">
+    <button onclick="favSentence()">❤️ 收进我的句子本</button>
+    <button onclick="readAloud()">🔊 读给我听</button>
+  </div>
+  <h3 class="sec">📖 我的句子本</h3>
+  <div id="favList"><div class="empty">还没有收藏。抽到喜欢的句子，点「收进我的句子本」存起来。</div></div>
+</div>
+<script>
+var BANKS=[
+ {lab:'🙋 谁', cls:'s0', words:[
+   {t:'我',f:0},{t:'小猫咪',f:1},{t:'孙悟空',f:1},{t:'我的同桌',f:0},{t:'一只大象',f:1},{t:'老师',f:0},
+   {t:'会飞的乌龟',f:1},{t:'妹妹',f:0},{t:'机器人',f:1},{t:'爷爷',f:0},{t:'小蜗牛',f:1},{t:'消防员叔叔',f:0}]},
+ {lab:'🏃 做什么', cls:'s1', words:[
+   {t:'认真地写作业',f:0},{t:'追着蝴蝶跑',f:1},{t:'大口吃西瓜',f:0},{t:'跳起了舞',f:1},{t:'读故事书',f:0},
+   {t:'踩着云朵散步',f:1},{t:'练习跳绳',f:0},{t:'给月亮讲故事',f:1},{t:'开心地唱歌',f:0},{t:'学游泳',f:0},
+   {t:'骑着扫把飞',f:1},{t:'种下一颗小树',f:0}]},
+ {lab:'📍 在哪里', cls:'s2', words:[
+   {t:'在教室里',f:0},{t:'在彩虹上',f:1},{t:'在公园的草地上',f:0},{t:'在月亮上',f:1},{t:'在图书馆里',f:0},
+   {t:'在鲸鱼的背上',f:1},{t:'在操场上',f:0},{t:'在外婆家的小院子里',f:0},{t:'在海底世界',f:1},{t:'在书桌前',f:0},
+   {t:'在云朵做的床上',f:1},{t:'在小河边',f:0}]},
+ {lab:'✨ 怎么样', cls:'s3', words:[
+   {t:'开心得跳了起来',f:0},{t:'慢吞吞地，像在散步',f:1},{t:'认真极了',f:0},{t:'笑得肚子都疼了',f:1},
+   {t:'一点也不害怕',f:0},{t:'飞快地，一眨眼就到了',f:0},{t:'悄悄地，不发出一点声音',f:1},{t:'高兴得唱起歌来',f:0},
+   {t:'累得直喘气',f:0},{t:'美滋滋的',f:0},{t:'像小鸟一样自由',f:1},{t:'专心致志，一动不动',f:0}]}
+];
+var cur=[null,null,null,null], score=0, draws=0, favs=[];
+function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
+function render(){
+  var s=document.getElementById('slots'); s.innerHTML='';
+  BANKS.forEach(function(b,i){
+    var d=document.createElement('div'); d.className='slot '+b.cls;
+    d.innerHTML='<div class="lab">'+b.lab+'</div><div class="word">'+(cur[i]?cur[i].t:'？')+'</div>';
+    var btn=document.createElement('button'); btn.className='re'; btn.textContent='🔀 换一张';
+    btn.onclick=function(){ redraw(i); };
+    d.appendChild(btn); s.appendChild(d);
+  });
+  var box=document.getElementById('sentence');
+  var f=document.getElementById('funny');
+  if(cur.some(function(x){return !x;})){ box.textContent='点下面的「抽牌」开始吧！'; f.classList.remove('show'); return; }
+  var sent=cur[0].t+cur[2].t+cur[1].t+'，'+cur[3].t+'。';
+  box.textContent=sent;
+  var funnyCount=cur.filter(function(x){return x.f;}).length;
+  if(funnyCount>=2){ f.textContent='😂 哈哈！这个句子太有趣啦——'+(cur[0].f?cur[0].t:'')+(cur[2].f?' '+cur[2].t:'')+'，画面感满分！想象一下这个画面，是不是很好笑？'; f.classList.add('show'); }
+  else if(funnyCount===1){ f.textContent='😊 这个句子里藏了一个小惊喜，读起来很有想象力！'; f.classList.add('show'); }
+  else { f.textContent='👍 这是一个通顺的好句子！主语、地点、动作都有，写作文时也能这样写。'; f.classList.add('show'); }
+}
+function gain(n){ score+=n; document.getElementById('score').textContent=score;
+  try{ window.parent.postMessage({type:'wansha:result', game:'sentence-cards', score:score, rounds:draws, combo:0}, '*'); }catch(e){} }
+function drawAll(){
+  cur=BANKS.map(function(b){ return rnd(b.words); });
+  draws++; var funnyCount=cur.filter(function(x){return x.f;}).length;
+  gain(funnyCount>=2?30:10); render();
+}
+function redraw(i){
+  var old=cur[i], nw=old;
+  for(var t=0;t<10 && nw===old;t++) nw=rnd(BANKS[i].words);
+  cur[i]=nw; render();
+}
+function favSentence(){
+  if(cur.some(function(x){return !x;})) return;
+  var sent=cur[0].t+cur[2].t+cur[1].t+'，'+cur[3].t+'。';
+  if(favs.indexOf(sent)>=0) return;
+  favs.unshift(sent); gain(5);
+  var list=document.getElementById('favList'); list.innerHTML='';
+  favs.forEach(function(s){ var d=document.createElement('div'); d.className='fav-item'; d.textContent=s; list.appendChild(d); });
+}
+function readAloud(){
+  var txt=document.getElementById('sentence').textContent;
+  if(!('speechSynthesis' in window)){ return; }
+  try{ var u=new SpeechSynthesisUtterance(txt); u.lang='zh-CN'; u.rate=0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
+}
+render();
+</script>
+</body>
+</html>

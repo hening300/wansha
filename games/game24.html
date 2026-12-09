@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>算24点 · 玩啥</title>
+<style>
+:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--card:#fff;--line:#e7e9f2}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;color:var(--ink);flex:none}
+.top h1{font-size:22px;font-weight:800}
+.top .score{margin-left:auto;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px;color:#454a63}
+.levels{display:flex;gap:10px;margin:14px 0}
+.levels button{flex:1;padding:12px 0;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:16px;font-weight:700;transition:transform .15s ease-out}
+.levels button:active{transform:scale(.96)}
+.levels button.on{border-color:var(--orange2);background:#FFF4DF}
+.cards{display:flex;gap:10px;justify-content:center;margin:16px 0 6px}
+.num{width:70px;height:88px;border-radius:16px;background:linear-gradient(160deg,#2b3560,#202746);color:#fff;font-size:34px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(32,39,70,.25);transition:transform .15s ease-out,opacity .15s}
+.num:active{transform:scale(.96)}
+.num.used{opacity:.28;box-shadow:none}
+.num small{position:absolute}
+.expr{min-height:58px;background:#fff;border:2px dashed #c9cde0;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;letter-spacing:1px;padding:8px 10px;text-align:center;word-break:break-all}
+.expr.empty{color:var(--sub);font-size:16px;font-weight:400}
+.ops{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.ops button{padding:15px 0;font-size:22px;font-weight:800;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 3px 8px rgba(32,39,70,.06);transition:transform .15s ease-out}
+.ops button:active{transform:scale(.96)}
+.ops button.op{background:#FFE9C7;color:#9a6200}
+.actions{display:flex;gap:10px;margin-top:14px}
+.actions button{flex:1;padding:14px 0;border-radius:999px;font-size:16px;font-weight:800;transition:transform .15s ease-out}
+.actions button:active{transform:scale(.96)}
+.btn-clear{background:#fff;border:1px solid var(--line)}
+.btn-check{background:var(--orange);color:#5b3a00;box-shadow:0 4px 12px rgba(255,158,44,.4)}
+.msg{margin-top:14px;border-radius:16px;padding:12px 14px;font-size:16px;display:none}
+.msg.show{display:block}
+.msg.good{background:#dff5ea;color:#0d5c36}
+.msg.tip{background:#FFF4DF;color:#7a5200}
+.msg.try{background:#fde8ec;color:#8c2438}
+.next{width:100%;margin-top:12px;padding:14px 0;border-radius:999px;background:var(--navy);color:#fff;font-size:17px;font-weight:800;display:none;transition:transform .15s ease-out}
+.next:active{transform:scale(.96)}
+.next.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🧮 算24点</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="rule">用 <b>4 张牌</b>各一次，加减乘除算出 <b>24</b>。点数字牌和符号，把算式拼出来，再点「算一算」！</div>
+  <div class="levels">
+    <button id="lvEasy" class="on" onclick="setLevel('easy')">🌱 入门<br><small style="font-weight:400;color:var(--sub)">只用 ＋ － ×</small></button>
+    <button id="lvHard" onclick="setLevel('hard')">🚀 挑战<br><small style="font-weight:400;color:var(--sub)">＋ － × ÷ 都能用</small></button>
+  </div>
+  <div class="cards" id="cards"></div>
+  <div class="expr empty" id="expr">点下面的牌开始拼算式</div>
+  <div class="ops" id="ops"></div>
+  <div class="actions">
+    <button class="btn-clear" onclick="undo()">↩ 退一步</button>
+    <button class="btn-clear" onclick="clearExpr()">🧹 清空</button>
+    <button class="btn-check" onclick="check()">✅ 算一算</button>
+  </div>
+  <div class="actions">
+    <button class="btn-clear" onclick="showHint()">💡 给个提示</button>
+    <button class="btn-clear" onclick="showAnswer()">👀 看参考答案</button>
+    <button class="btn-clear" onclick="newGame()">🔀 换一题</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <button class="next" id="nextBtn" onclick="newGame()">🎉 太棒了！下一题 ›</button>
+</div>
+<script>
+var level='easy', nums=[], tokens=[], usedIdx=[], solution='', score=0, solved=0;
+/* ---------- 求解器：分数精确运算，找一个解 ---------- */
+function frac(n,d){ return {n:n,d:d||1}; }
+function fadd(a,b){return frac(a.n*b.d+b.n*a.d,a.d*b.d);}
+function fsub(a,b){return frac(a.n*b.d-b.n*a.d,a.d*b.d);}
+function fmul(a,b){return frac(a.n*b.n,a.d*b.d);}
+function fdiv(a,b){return b.n===0?null:frac(a.n*b.d,a.d*b.n);}
+function solve(arr, ops){
+  // arr: [{v:frac, s:string}]
+  if(arr.length===1){ return (arr[0].v.d===1 && arr[0].v.n===24) ? arr[0].s : null; }
+  for(var i=0;i<arr.length;i++) for(var j=0;j<arr.length;j++){
+    if(i===j) continue;
+    var a=arr[i], b=arr[j], rest=arr.filter(function(_,k){return k!==i&&k!==j;});
+    var cands=[];
+    cands.push({v:fadd(a.v,b.v), s:'('+a.s+'+'+b.s+')'});
+    cands.push({v:fsub(a.v,b.v), s:'('+a.s+'-'+b.s+')'});
+    cands.push({v:fmul(a.v,b.v), s:'('+a.s+'×'+b.s+')'});
+    if(ops.indexOf('÷')>=0){ var d=fdiv(a.v,b.v); if(d) cands.push({v:d, s:'('+a.s+'÷'+b.s+')'}); }
+    for(var c=0;c<cands.length;c++){
+      var r=solve(rest.concat([cands[c]]), ops);
+      if(r) return r;
+    }
+  }
+  return null;
+}
+function findSolution(ns, ops){
+  return solve(ns.map(function(n){return {v:frac(n), s:String(n)};}), ops);
+}
+function genNumbers(){
+  var ops = level==='easy' ? ['+','-','×'] : ['+','-','×','÷'];
+  var max = level==='easy' ? 9 : 13;
+  for(var t=0;t<500;t++){
+    var ns=[0,0,0,0].map(function(){return 1+Math.floor(Math.random()*max);});
+    var sol=findSolution(ns, ops);
+    if(sol){ nums=ns; solution=sol.replace(/^\(|\)$/g,''); return; }
+  }
+  nums=[3,3,8,8]; solution='8÷(3-8÷3)';
+}
+/* ---------- 表达式构建 ---------- */
+function render(){
+  var c=document.getElementById('cards'); c.innerHTML='';
+  nums.forEach(function(n,i){
+    var d=document.createElement('div'); d.className='num'+(usedIdx.indexOf(i)>=0?' used':''); d.textContent=n;
+    d.onclick=function(){ pickNum(i); }; c.appendChild(d);
+  });
+  var e=document.getElementById('expr');
+  var txt=tokens.map(function(t){return t.t;}).join(' ');
+  if(txt){ e.textContent=txt; e.classList.remove('empty'); } else { e.textContent='点下面的牌开始拼算式'; e.classList.add('empty'); }
+  var o=document.getElementById('ops'); o.innerHTML='';
+  var ops = level==='easy' ? ['+','-','×','(',')'] : ['+','-','×','÷','(',')'];
+  ops.forEach(function(op){
+    var b=document.createElement('button'); b.textContent=op; if('+-×÷'.indexOf(op)>=0) b.className='op';
+    b.onclick=function(){ pushTok(op); }; o.appendChild(b);
+  });
+}
+function pickNum(i){
+  if(usedIdx.indexOf(i)>=0) return;
+  var last=tokens[tokens.length-1];
+  if(last && (last.k==='num' || last.t===')')) { nudge('数字前面要先放一个符号哦'); return; }
+  tokens.push({k:'num', t:String(nums[i]), idx:i}); usedIdx.push(i); hideMsg(); render();
+}
+function pushTok(op){
+  tokens.push({k:'op', t:op}); hideMsg(); render();
+}
+function undo(){
+  var t=tokens.pop(); if(t && t.k==='num'){ usedIdx=usedIdx.filter(function(x){return x!==t.idx;}); }
+  hideMsg(); render();
+}
+function clearExpr(){ tokens=[]; usedIdx=[]; hideMsg(); render(); }
+function showMsg(txt, cls){ var m=document.getElementById('msg'); m.textContent=txt; m.className='msg show '+cls; }
+function hideMsg(){ var m=document.getElementById('msg'); m.className='msg'; document.getElementById('nextBtn').classList.remove('show'); }
+function nudge(t){ showMsg(t,'tip'); }
+function check(){
+  if(usedIdx.length<4){ showMsg('4 张牌都要用上哦，还差 '+(4-usedIdx.length)+' 张。加油，你可以的！','try'); return; }
+  var expr=tokens.map(function(t){return t.t;}).join('').replace(/×/g,'*').replace(/÷/g,'/');
+  if(!/^[\d+\-*/(). ]+$/.test(expr)){ showMsg('算式里有奇怪的东西，检查一下吧。','try'); return; }
+  var val;
+  try{ val=Function('"use strict";return('+expr+')')(); }catch(e){ showMsg('算式好像还没拼完整，检查一下括号和符号吧。','try'); return; }
+  if(typeof val!=='number' || !isFinite(val)){ showMsg('这样算不出一个数哦，再想想。','try'); return; }
+  if(Math.abs(val-24)<1e-9){
+    solved++; var gain = level==='easy'?60:100; score+=gain;
+    document.getElementById('score').textContent=score;
+    showMsg('🎉 算对啦！'+tokens.map(function(t){return t.t;}).join(' ')+' = 24，你真聪明！本局 +'+gain+' 分','good');
+    document.getElementById('nextBtn').classList.add('show');
+    try{ window.parent.postMessage({type:'wansha:result', game:'game-24', score:score, rounds:solved, combo:0}, '*'); }catch(e){}
+  } else {
+    showMsg('算出来是 '+ (Math.round(val*100)/100) +'，还不是 24。没关系，退一步换个符号试试！💪','try');
+  }
+}
+function showHint(){
+  showMsg('💡 小提示：先想想哪两个数能凑出好朋友，比如 3×8=24、4×6=24、12+12=24、30-6=24……看看你的牌里能不能先算出 3 和 8，或者 4 和 6。','tip');
+}
+function showAnswer(){
+  showMsg('👀 参考答案：'+solution+' = 24。看懂了吗？点「换一题」自己再试一次吧！','tip');
+}
+function setLevel(lv){
+  level=lv;
+  document.getElementById('lvEasy').classList.toggle('on', lv==='easy');
+  document.getElementById('lvHard').classList.toggle('on', lv==='hard');
+  newGame();
+}
+function newGame(){ genNumbers(); tokens=[]; usedIdx=[]; hideMsg(); render(); }
+newGame();
+</script>
+</body>
+</html>
