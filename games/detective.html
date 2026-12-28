@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>逻辑推理小侦探 · 玩啥</title>
 <style>
-:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+:root{--navy:#23201A;--orange:#FFC53D;--orange2:#E8A020;--green:#7FBF8E;--purple:#B49BF4;--ink:#23201A;--sub:#6B6455;--bg:#F6EEDC;--line:#D8C9A3}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
 .wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
@@ -37,10 +37,35 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .next:active{transform:scale(.96)}
 .next.show{display:block}
 </style>
+
+<style>
+/* 去AI味·手账街机风（2026-12-28） */
+body{background:var(--bg);background-image:radial-gradient(#E3D5B8 1.1px,transparent 1.1px);background-size:22px 22px}
+.top h1{font-weight:900;background:linear-gradient(transparent 56%,#FFD966 56%);padding:0 2px}
+.top a{border:2.5px solid var(--ink);border-radius:6px;box-shadow:2.5px 2.5px 0 var(--ink);background:#FFFDF6;font-weight:900}
+.top .score{background:#FFC53D;color:var(--ink);border:2.5px solid var(--ink);border-radius:6px;box-shadow:2.5px 2.5px 0 var(--ink)}
+.rule,.panel,.qbox{background:#FFFDF6;border:2.5px solid var(--ink);border-radius:7px;box-shadow:4px 4px 0 var(--ink);color:#45402F}
+.hud .cell{background:#FFFDF6;border:2.5px solid var(--ink);border-radius:7px;box-shadow:3px 3px 0 var(--ink)}
+.hud .v{color:var(--ink);font-weight:900}
+button{border:2.5px solid var(--ink);border-radius:7px;box-shadow:3px 3px 0 var(--ink);font-weight:800}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.levels button{background:#FFFDF6}
+.levels button.on{background:#FFC53D;border-color:var(--ink)}
+.again,.next{background:#FFC53D;color:var(--ink)}
+.item{background:#FFFDF6;border:2.5px solid var(--ink);border-radius:7px;box-shadow:3px 3px 0 var(--ink)}
+.slot{border-radius:7px}
+.mcard{border:2.5px solid var(--ink);border-radius:7px;box-shadow:3.5px 3.5px 0 var(--ink);background:#B49BF4}
+.mcard.open,.mcard.done{box-shadow:3.5px 3.5px 0 var(--ink)}
+.board{border-radius:7px;box-shadow:5px 5px 0 var(--ink)}
+input,select{border:2.5px solid var(--ink);border-radius:6px;background:#FFFDF6}
+.win{border:2.5px solid var(--ink);border-radius:7px;box-shadow:4px 4px 0 var(--ink)}
+.seg{border:none!important;box-shadow:none!important}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🔍 逻辑推理小侦探</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>逻辑推理小侦探</h1><div class="score">★ <span id="score">0</span></div></div>
   <div class="rule">读好<b>线索</b>，用排除法一步一步推：先划掉不可能的，剩下的就是答案！点线索可以把它划掉做记号。</div>
   <div class="progress" id="progress"></div>
   <div class="case">
@@ -142,7 +167,7 @@ function nextCase(){
     document.getElementById('opts').innerHTML='';
     hideMsg();
     var nb=document.getElementById('nextBtn');
-    nb.textContent='🔀 重新破案';
+    nb.textContent='重新破案';
     nb.onclick=function(){ nb.onclick=nextCase; newRun(); };
     try{ window.parent.postMessage({type:'wansha:result', game:'detective', score:totalScore, rounds:solved, combo:0}, '*'); }catch(e){}
     return;
