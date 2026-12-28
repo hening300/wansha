@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>造句牌 · 玩啥</title>
 <style>
-:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--line:#e7e9f2}
+:root{--navy:#23201A;--orange:#FFC53D;--orange2:#E8A020;--green:#7FBF8E;--purple:#B49BF4;--ink:#23201A;--sub:#6B6455;--bg:#F6EEDC;--line:#D8C9A3}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
 .wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
@@ -36,10 +36,35 @@ h3.sec{font-size:16px;font-weight:800;margin:20px 0 8px}
 .fav-item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px;margin-bottom:8px}
 .empty{color:var(--sub);font-size:14px;background:rgba(255,255,255,.7);border:1px dashed var(--line);border-radius:14px;padding:14px;text-align:center}
 </style>
+
+<style>
+/* 去AI味·手账街机风（2026-12-28） */
+body{background:var(--bg);background-image:radial-gradient(#E3D5B8 1.1px,transparent 1.1px);background-size:22px 22px}
+.top h1{font-weight:900;background:linear-gradient(transparent 56%,#FFD966 56%);padding:0 2px}
+.top a{border:2.5px solid var(--ink);border-radius:6px;box-shadow:2.5px 2.5px 0 var(--ink);background:#FFFDF6;font-weight:900}
+.top .score{background:#FFC53D;color:var(--ink);border:2.5px solid var(--ink);border-radius:6px;box-shadow:2.5px 2.5px 0 var(--ink)}
+.rule,.panel,.qbox{background:#FFFDF6;border:2.5px solid var(--ink);border-radius:7px;box-shadow:4px 4px 0 var(--ink);color:#45402F}
+.hud .cell{background:#FFFDF6;border:2.5px solid var(--ink);border-radius:7px;box-shadow:3px 3px 0 var(--ink)}
+.hud .v{color:var(--ink);font-weight:900}
+button{border:2.5px solid var(--ink);border-radius:7px;box-shadow:3px 3px 0 var(--ink);font-weight:800}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.levels button{background:#FFFDF6}
+.levels button.on{background:#FFC53D;border-color:var(--ink)}
+.again,.next{background:#FFC53D;color:var(--ink)}
+.item{background:#FFFDF6;border:2.5px solid var(--ink);border-radius:7px;box-shadow:3px 3px 0 var(--ink)}
+.slot{border-radius:7px}
+.mcard{border:2.5px solid var(--ink);border-radius:7px;box-shadow:3.5px 3.5px 0 var(--ink);background:#B49BF4}
+.mcard.open,.mcard.done{box-shadow:3.5px 3.5px 0 var(--ink)}
+.board{border-radius:7px;box-shadow:5px 5px 0 var(--ink)}
+input,select{border:2.5px solid var(--ink);border-radius:6px;background:#FFFDF6}
+.win{border:2.5px solid var(--ink);border-radius:7px;box-shadow:4px 4px 0 var(--ink)}
+.seg{border:none!important;box-shadow:none!important}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🃏 造句牌</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>造句牌</h1><div class="score">★ <span id="score">0</span></div></div>
   <div class="rule">点「抽牌」，抽出 <b>谁、做什么、在哪里、怎么样</b> 四张牌，拼成一个句子。哪张不满意，点牌上的「换一张」就行。抽到搞笑句子有额外分哦！</div>
   <div class="slots" id="slots"></div>
   <div class="sentence" id="sentence">点下面的「抽牌」开始吧！</div>
@@ -77,7 +102,7 @@ function render(){
   BANKS.forEach(function(b,i){
     var d=document.createElement('div'); d.className='slot '+b.cls;
     d.innerHTML='<div class="lab">'+b.lab+'</div><div class="word">'+(cur[i]?cur[i].t:'？')+'</div>';
-    var btn=document.createElement('button'); btn.className='re'; btn.textContent='🔀 换一张';
+    var btn=document.createElement('button'); btn.className='re'; btn.textContent='换一张';
     btn.onclick=function(){ redraw(i); };
     d.appendChild(btn); s.appendChild(d);
   });
