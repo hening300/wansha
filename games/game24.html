@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>算24点 · 玩啥</title>
 <style>
-:root{--navy:#202746;--orange:#FFB84D;--orange2:#FF9E2C;--green:#68CFA4;--purple:#B49BF4;--ink:#23263b;--sub:#7a7f96;--bg:#eef0f7;--card:#fff;--line:#e7e9f2}
+:root{--navy:#23201A;--orange:#FFC53D;--orange2:#E8A020;--green:#7FBF8E;--purple:#B49BF4;--ink:#23201A;--sub:#6B6455;--bg:#F6EEDC;--card:#FFFDF6;--line:#D8C9A3}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
 .wrap{max-width:520px;margin:0 auto;padding:14px 14px 30px}
@@ -43,14 +43,39 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .next:active{transform:scale(.96)}
 .next.show{display:block}
 </style>
+
+<style>
+/* 去AI味·手账街机风（2026-12-28） */
+body{background:var(--bg);background-image:radial-gradient(#E3D5B8 1.1px,transparent 1.1px);background-size:22px 22px}
+.top h1{font-weight:900;background:linear-gradient(transparent 56%,#FFD966 56%);padding:0 2px}
+.top a{border:2.5px solid var(--ink);border-radius:6px;box-shadow:2.5px 2.5px 0 var(--ink);background:#FFFDF6;font-weight:900}
+.top .score{background:#FFC53D;color:var(--ink);border:2.5px solid var(--ink);border-radius:6px;box-shadow:2.5px 2.5px 0 var(--ink)}
+.rule,.panel,.qbox{background:#FFFDF6;border:2.5px solid var(--ink);border-radius:7px;box-shadow:4px 4px 0 var(--ink);color:#45402F}
+.hud .cell{background:#FFFDF6;border:2.5px solid var(--ink);border-radius:7px;box-shadow:3px 3px 0 var(--ink)}
+.hud .v{color:var(--ink);font-weight:900}
+button{border:2.5px solid var(--ink);border-radius:7px;box-shadow:3px 3px 0 var(--ink);font-weight:800}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.levels button{background:#FFFDF6}
+.levels button.on{background:#FFC53D;border-color:var(--ink)}
+.again,.next{background:#FFC53D;color:var(--ink)}
+.item{background:#FFFDF6;border:2.5px solid var(--ink);border-radius:7px;box-shadow:3px 3px 0 var(--ink)}
+.slot{border-radius:7px}
+.mcard{border:2.5px solid var(--ink);border-radius:7px;box-shadow:3.5px 3.5px 0 var(--ink);background:#B49BF4}
+.mcard.open,.mcard.done{box-shadow:3.5px 3.5px 0 var(--ink)}
+.board{border-radius:7px;box-shadow:5px 5px 0 var(--ink)}
+input,select{border:2.5px solid var(--ink);border-radius:6px;background:#FFFDF6}
+.win{border:2.5px solid var(--ink);border-radius:7px;box-shadow:4px 4px 0 var(--ink)}
+.seg{border:none!important;box-shadow:none!important}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>🧮 算24点</h1><div class="score">⭐ <span id="score">0</span></div></div>
+  <div class="top"><a href="/" target="_top" aria-label="返回玩啥">‹</a><h1>算24点</h1><div class="score">★ <span id="score">0</span></div></div>
   <div class="rule">用 <b>4 张牌</b>各一次，加减乘除算出 <b>24</b>。点数字牌和符号，把算式拼出来，再点「算一算」！</div>
   <div class="levels">
-    <button id="lvEasy" class="on" onclick="setLevel('easy')">🌱 入门<br><small style="font-weight:400;color:var(--sub)">只用 ＋ － ×</small></button>
-    <button id="lvHard" onclick="setLevel('hard')">🚀 挑战<br><small style="font-weight:400;color:var(--sub)">＋ － × ÷ 都能用</small></button>
+    <button id="lvEasy" class="on" onclick="setLevel('easy')">入门<br><small style="font-weight:400;color:var(--sub)">只用 ＋ － ×</small></button>
+    <button id="lvHard" onclick="setLevel('hard')">挑战<br><small style="font-weight:400;color:var(--sub)">＋ － × ÷ 都能用</small></button>
   </div>
   <div class="cards" id="cards"></div>
   <div class="expr empty" id="expr">点下面的牌开始拼算式</div>
@@ -63,7 +88,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
   <div class="actions">
     <button class="btn-clear" onclick="showHint()">💡 给个提示</button>
     <button class="btn-clear" onclick="showAnswer()">👀 看参考答案</button>
-    <button class="btn-clear" onclick="newGame()">🔀 换一题</button>
+    <button class="btn-clear" onclick="newGame()">换一题</button>
   </div>
   <div class="msg" id="msg"></div>
   <button class="next" id="nextBtn" onclick="newGame()">🎉 太棒了！下一题 ›</button>
