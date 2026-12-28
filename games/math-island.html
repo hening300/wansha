@@ -22,16 +22,33 @@ canvas{width:100%;height:100%;display:block;border-radius:24px;box-shadow:0 10px
 .m1{background:#22c55e;box-shadow:0 5px 0 #15803d}.m2{background:#3b82f6;box-shadow:0 5px 0 #1d4ed8}
 #toast{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%) scale(.6);font-size:52px;font-weight:900;color:#65a30d;text-shadow:2px 2px 0 #fff,-2px -2px 0 #fff;opacity:0;pointer-events:none;transition:.25s;z-index:8}
 #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
-</style></head><body>
+</style>
+<style>
+/* 去AI味·手账街机风（2026-12-28）：场景画布保留，壳子贴纸化 */
+body{background:#F6EEDC;background-image:radial-gradient(#E3D5B8 1.1px,transparent 1.1px);background-size:22px 22px}
+.pill{background:#FFFDF6;border:2.5px solid #23201A;border-radius:6px;box-shadow:2.5px 2.5px 0 #23201A;color:#23201A}
+canvas{border:2.5px solid #23201A;border-radius:8px;box-shadow:5px 5px 0 #23201A}
+#question{background:#FFC53D;color:#23201A;border:2.5px solid #23201A;border-radius:7px;box-shadow:4px 4px 0 #23201A}
+.ans{border:2.5px solid #23201A;border-radius:7px;box-shadow:3.5px 3.5px 0 #23201A;background:#FFFDF6;color:#23201A}
+.ans:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #23201A}
+.ans.good{background:#BDE3C3;box-shadow:3.5px 3.5px 0 #23201A}
+.ans.bad{background:#F6C6C6;box-shadow:3.5px 3.5px 0 #23201A}
+.card{background:#FFFDF6;border:2.5px solid #23201A;border-radius:8px;box-shadow:6px 6px 0 #23201A;transform:rotate(-.5deg)}
+.card h1{color:#23201A;font-weight:900}
+.mode{border:2.5px solid #23201A;border-radius:7px;box-shadow:4px 4px 0 #23201A;color:#23201A}
+.mode:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #23201A}
+.m1{background:#BDE3C3}.m2{background:#BFE3F0}
+</style>
+</head><body>
 <div id="hud"><span class="pill" id="hearts">❤️❤️❤️❤️❤️</span><span class="pill" id="fed">小怪兽吃饱 0/10</span><span class="pill">💎 <span id="gems">0</span></span></div>
 <div id="stage"><canvas id="cv" width="860" height="540"></canvas></div>
 <div id="qbar"><div id="combo"></div><span id="question">准备好了吗？</span>
 <div id="answers"></div></div>
 <div id="toast"></div>
-<div id="overlay"><div class="card"><h1>🏝️ 数学小岛大冒险</h1>
+<div id="overlay"><div class="card"><h1>数学小岛大冒险</h1>
 <p>紫色小怪兽肚子饿啦！<br>算对题目喂饱它，连对还有连击奖励。<br>每喂饱 5 只，就来一次足球射门⚽</p>
-<button class="mode m1" onclick="start(1)">🌱 一二年级 · 20 以内加减</button>
-<button class="mode m2" onclick="start(2)">🚀 三四年级 · 乘除法 + 两位数</button>
+<button class="mode m1" onclick="start(1)">一二年级 · 20 以内加减</button>
+<button class="mode m2" onclick="start(2)">三四年级 · 乘除法 + 两位数</button>
 </div></div>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -75,8 +92,8 @@ function hud(){document.getElementById('hearts').textContent='❤️'.repeat(Mat
   document.getElementById('combo').textContent=combo>=2?`🔥 连对 ${combo} 题！`:'';}
 function end(title,msg){document.getElementById('overlay').style.display='flex';
   document.querySelector('.card').innerHTML=`<h1>${title}</h1><p>${msg}<br>💎 得到 ${gems} 颗宝石</p>
-  <button class="mode m1" onclick="start(1)">🌱 一二年级再来</button>
-  <button class="mode m2" onclick="start(2)">🚀 三四年级再来</button>`;}
+  <button class="mode m1" onclick="start(1)">一二年级再来</button>
+  <button class="mode m2" onclick="start(2)">三四年级再来</button>`;}
 function win(){hud();end('🎉 小岛恢复彩色啦！','10 只小怪兽全部吃饱，你是数学小英雄！');}
 function lose(){hud();end('💪 差一点点！','爱心用完了，休息一下再挑战吧。');}
 function start(m){mode=m;hearts=5;gems=0;fed=0;combo=0;critters=[];newRound.done=false;
