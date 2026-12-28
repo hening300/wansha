@@ -1,0 +1,124 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>数学小岛大冒险</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:linear-gradient(#8fd3f4,#c9ecff 55%,#eaf9ff);min-height:100vh;overflow:hidden}
+#hud{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:18px;font-weight:700;color:#14532d}
+.pill{background:#ffffffcc;border-radius:999px;padding:4px 14px;box-shadow:0 2px 6px #0002}
+#stage{position:relative;width:min(96vw,860px);height:min(62vh,540px);margin:0 auto}
+canvas{width:100%;height:100%;display:block;border-radius:24px;box-shadow:0 10px 30px #2b6cb055}
+#qbar{width:min(96vw,860px);margin:10px auto 0;text-align:center}
+#question{display:inline-block;background:#16a34a;color:#fff;font-size:30px;font-weight:800;padding:8px 28px;border-radius:16px;box-shadow:0 4px 0 #14532d}
+#combo{color:#ea580c;font-weight:800;font-size:18px;height:24px;margin-top:4px}
+#answers{display:flex;gap:14px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.ans{min-width:96px;padding:14px 0;font-size:28px;font-weight:800;border:0;border-radius:18px;background:#fff;color:#1e3a5f;box-shadow:0 5px 0 #b6d7ea;cursor:pointer}
+.ans:active{transform:translateY(3px);box-shadow:0 2px 0 #b6d7ea}
+.ans.good{background:#bbf7d0;box-shadow:0 5px 0 #22c55e}.ans.bad{background:#fecaca;box-shadow:0 5px 0 #ef4444}
+#overlay{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:9}
+.card{background:#fff;border-radius:24px;padding:28px;text-align:center;width:min(92vw,420px)}
+.card h1{font-size:30px;color:#14532d;margin-bottom:8px}.card p{color:#555;margin-bottom:18px;line-height:1.6}
+.mode{display:block;width:100%;padding:16px;margin:10px 0;font-size:20px;font-weight:800;border:0;border-radius:16px;cursor:pointer;color:#fff}
+.m1{background:#22c55e;box-shadow:0 5px 0 #15803d}.m2{background:#3b82f6;box-shadow:0 5px 0 #1d4ed8}
+#toast{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%) scale(.6);font-size:52px;font-weight:900;color:#65a30d;text-shadow:2px 2px 0 #fff,-2px -2px 0 #fff;opacity:0;pointer-events:none;transition:.25s;z-index:8}
+#toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+</style></head><body>
+<div id="hud"><span class="pill" id="hearts">❤️❤️❤️❤️❤️</span><span class="pill" id="fed">小怪兽吃饱 0/10</span><span class="pill">💎 <span id="gems">0</span></span></div>
+<div id="stage"><canvas id="cv" width="860" height="540"></canvas></div>
+<div id="qbar"><div id="combo"></div><span id="question">准备好了吗？</span>
+<div id="answers"></div></div>
+<div id="toast"></div>
+<div id="overlay"><div class="card"><h1>🏝️ 数学小岛大冒险</h1>
+<p>紫色小怪兽肚子饿啦！<br>算对题目喂饱它，连对还有连击奖励。<br>每喂饱 5 只，就来一次足球射门⚽</p>
+<button class="mode m1" onclick="start(1)">🌱 一二年级 · 20 以内加减</button>
+<button class="mode m2" onclick="start(2)">🚀 三四年级 · 乘除法 + 两位数</button>
+</div></div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let mode=1,hearts=5,gems=0,fed=0,combo=0,answer=0,lock=false,soccer=false,t=0;
+let hero={x:430,y:400,tx:430,ty:400},monsters=[],critters=[];
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function makeQ(){
+  let a,b,op,q;
+  if(mode===1){op=Math.random()<.5?'+':'-';a=R(2,18);b=R(1,op==='+'?20-a:a);answer=op==='+'?a+b:a-b;q=`${a} ${op} ${b} = ?`;}
+  else{const k=R(1,4);
+    if(k===1){a=R(2,9);b=R(2,9);answer=a*b;q=`${a} × ${b} = ?`;}
+    else if(k===2){b=R(2,9);answer=R(2,9);a=b*answer;q=`${a} ÷ ${b} = ?`;}
+    else if(k===3){a=R(15,89);b=R(11,60);answer=a+b;q=`${a} + ${b} = ?`;}
+    else{a=R(30,99);b=R(11,a-5);answer=a-b;q=`${a} - ${b} = ?`;}}
+  return q;
+}
+function options(){const s=new Set([answer]);while(s.size<3){let d=answer+R(-9,9);if(d>=0&&d!==answer)s.add(d);}return[...s].sort(()=>Math.random()-.5);}
+function newRound(){
+  lock=false;soccer=(fed>0&&fed%5===0&&!newRound.done);newRound.done=soccer;
+  const q=makeQ();document.getElementById('question').textContent=soccer?'⚽ 足球时间！'+q:q;
+  monsters=soccer?[]:[{x:R(180,680),y:R(150,260),s:1,bounce:Math.random()*6}];
+  const box=document.getElementById('answers');box.innerHTML='';
+  options().forEach(v=>{const b=document.createElement('button');b.className='ans';b.textContent=(soccer?'🥅 ':'')+v;
+    b.onclick=()=>pick(v,b);box.appendChild(b);});
+}
+function toast(txt,color){const e=document.getElementById('toast');e.textContent=txt;e.style.color=color||'#65a30d';e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1100);}
+function pick(v,btn){
+  if(lock)return;
+  if(v===answer){lock=true;btn.classList.add('good');combo++;fed++;gems+=10+combo*2;
+    toast(soccer?'⚽ 进球啦！':['嗝～吃饱啦！','真好吃！','颜色回来啦！','太棒了！'][R(0,3)]);
+    critters.push({x:R(120,740),y:R(300,460),e:['🐰','🐱','🦊','🐥'][R(0,3)]});
+    if(fed>=10)return win();
+    setTimeout(newRound,1200);
+  }else{btn.classList.add('bad');btn.disabled=true;combo=0;hearts--;toast('再想想 🤔','#ea580c');
+    if(hearts<=0)return lose();}
+  hud();
+}
+function hud(){document.getElementById('hearts').textContent='❤️'.repeat(Math.max(hearts,0))+'🖤'.repeat(5-Math.max(hearts,0));
+  document.getElementById('gems').textContent=gems;
+  document.getElementById('fed').textContent=`小怪兽吃饱 ${fed}/10`;
+  document.getElementById('combo').textContent=combo>=2?`🔥 连对 ${combo} 题！`:'';}
+function end(title,msg){document.getElementById('overlay').style.display='flex';
+  document.querySelector('.card').innerHTML=`<h1>${title}</h1><p>${msg}<br>💎 得到 ${gems} 颗宝石</p>
+  <button class="mode m1" onclick="start(1)">🌱 一二年级再来</button>
+  <button class="mode m2" onclick="start(2)">🚀 三四年级再来</button>`;}
+function win(){hud();end('🎉 小岛恢复彩色啦！','10 只小怪兽全部吃饱，你是数学小英雄！');}
+function lose(){hud();end('💪 差一点点！','爱心用完了，休息一下再挑战吧。');}
+function start(m){mode=m;hearts=5;gems=0;fed=0;combo=0;critters=[];newRound.done=false;
+  document.getElementById('overlay').style.display='none';hud();newRound();}
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();
+  hero.tx=(e.clientX-r.left)/r.width*860;hero.ty=(e.clientY-r.top)/r.height*540;});
+function draw(){
+  t+=.03;ctx.clearRect(0,0,860,540);
+  // clouds
+  ctx.fillStyle='#ffffffb8';
+  [[120,80],[700,60],[430,110],[200,470],[680,480]].forEach(([x,y],i)=>{
+    const cx=x+Math.sin(t*.5+i)*18;ctx.beginPath();
+    ctx.ellipse(cx,y,90,30,0,0,7);ctx.ellipse(cx-50,y+8,60,22,0,0,7);ctx.ellipse(cx+55,y+8,65,24,0,0,7);ctx.fill();});
+  // island
+  ctx.fillStyle='#8a5a33';ctx.beginPath();ctx.ellipse(430,330,350,150,0,0,7);ctx.fill();
+  ctx.fillStyle='#5dbb4f';ctx.beginPath();ctx.ellipse(430,300,360,165,0,0,7);ctx.fill();
+  ctx.fillStyle='#6fce5f';ctx.beginPath();ctx.ellipse(430,285,330,145,0,0,7);ctx.fill();
+  // trees & flowers
+  [[150,210],[700,200],[240,160],[620,150]].forEach(([x,y])=>{
+    ctx.fillStyle='#7a4a21';ctx.fillRect(x-6,y,12,44);
+    ctx.fillStyle='#2f9e44';ctx.beginPath();ctx.arc(x,y-18,38,0,7);ctx.arc(x-28,y+2,26,0,7);ctx.arc(x+28,y+2,26,0,7);ctx.fill();});
+  ctx.font='18px serif';['🌸','🌼','🍄','🌷','🌻'].forEach((f,i)=>ctx.fillText(f,180+i*130,430-(i%2)*36));
+  // soccer goals
+  if(soccer){[215,430,645].forEach(x=>{ctx.strokeStyle='#fff';ctx.lineWidth=5;
+    ctx.strokeRect(x-62,150,124,84);ctx.strokeStyle='#ffffff88';ctx.lineWidth=1;
+    for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(x-62+i*25,150);ctx.lineTo(x-62+i*25,234);ctx.stroke();}
+    ctx.font='44px serif';ctx.fillText('⚽',408,330);});}
+  // monsters
+  monsters.forEach(m=>{const y=m.y+Math.sin(t*3+m.bounce)*8;
+    ctx.fillStyle='#8b5cf6';ctx.beginPath();ctx.ellipse(m.x,y,52,46,0,0,7);ctx.fill();
+    ctx.fillStyle='#a78bfa';ctx.beginPath();ctx.ellipse(m.x,y+22,34,22,0,0,7);ctx.fill();
+    ctx.fillStyle='#fff';[-20,20].forEach(dx=>{ctx.beginPath();ctx.arc(m.x+dx,y-12,13,0,7);ctx.fill();});
+    ctx.fillStyle='#1e293b';[-20,20].forEach(dx=>{ctx.beginPath();ctx.arc(m.x+dx,y-12,6,0,7);ctx.fill();});
+    ctx.strokeStyle='#4c1d95';ctx.lineWidth=4;ctx.beginPath();ctx.arc(m.x,y+12,16,.15*Math.PI,.85*Math.PI);ctx.stroke();
+    ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.moveTo(m.x-34,y-38);ctx.lineTo(m.x-22,y-58);ctx.lineTo(m.x-12,y-38);ctx.fill();
+    ctx.beginPath();ctx.moveTo(m.x+34,y-38);ctx.lineTo(m.x+22,y-58);ctx.lineTo(m.x+12,y-38);ctx.fill();});
+  critters.forEach(c=>{ctx.font='34px serif';ctx.fillText(c.e,c.x,c.y+Math.sin(t*4+c.x)*4);});
+  // hero
+  hero.x+=(hero.tx-hero.x)*.08;hero.y+=(hero.ty-hero.y)*.08;
+  ctx.font='52px serif';ctx.fillText('🧒',hero.x-26,hero.y);
+  ctx.font='30px serif';ctx.fillText('🧢',hero.x-16,hero.y-34);
+  requestAnimationFrame(draw);
+}
+draw();
+</script></body></html>
